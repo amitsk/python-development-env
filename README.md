@@ -18,10 +18,12 @@ This tutorial is built for **CS students, self-taught coders, and new developers
 
 > [!IMPORTANT]
 > **This is not a "What is a variable?" Python tutorial.** If you want to learn or brush up on core Python syntax first, check out these classics and come right back:
-> - [Official Python Tutorial](https://docs.python.org/3/tutorial/) — straight from the source at Python.org
-> - [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/) — legendary book for building practical scripts fast
-> - [Real Python](https://realpython.com/) — deep-dive tutorials when you want to see how something works
-> - [Python for Beginners](https://www.python.org/about/gettingstarted/) — starter links from python.org
+> - [Official Python Tutorial](https://docs.python.org/3/tutorial/) — straight from the source at Python.org (free, always current)
+> - [Automate the Boring Stuff with Python (3rd Edition)](https://automatetheboringstuff.com/) — free to read online; legendary book for building practical scripts fast
+> - [Real Python](https://realpython.com/) — deep-dive tutorials when you want to see how something works (mix of free and paid content)
+> - [Think Python (3rd Edition)](https://thinkpython.com/) — Allen Downey's free CS-oriented book; each chapter is a runnable Jupyter notebook on Colab
+> - [CS50P — CS50's Introduction to Programming with Python](https://cs50.harvard.edu/python/) — Harvard's free, self-paced video course with problem sets
+> - [Exercism Python Track](https://exercism.org/tracks/python) — free practice exercises with personal mentor feedback
 
 ---
 

@@ -15,10 +15,12 @@ Or maybe *you* open your own project three months later to show a recruiter, and
 > [!NOTE]
 > **First, a quick boundary: this is not a "How to write a `for` loop" tutorial.**
 > We assume you already know enough Python to write a function, import a module, and read a traceback without panicking. If you want to learn or refresh the language itself first, start with one of these:
-> - [Official Python Tutorial](https://docs.python.org/3/tutorial/) — the authoritative guide from Python.org
-> - [Automate the Boring Stuff with Python](https://automatetheboringstuff.com/) — practical Python for people who want to automate real tasks fast
-> - [Real Python](https://realpython.com/) — deep, patient tutorials and articles
-> - [Python for Beginners](https://www.python.org/about/gettingstarted/) — getting-started resources from python.org
+> - [Official Python Tutorial](https://docs.python.org/3/tutorial/) — the authoritative guide from Python.org (free, always up to date)
+> - [Automate the Boring Stuff with Python (3rd Edition)](https://automatetheboringstuff.com/) — free to read online; practical Python for automating real tasks fast
+> - [Real Python](https://realpython.com/) — deep, patient tutorials and articles (mix of free and paid content)
+> - [Think Python (3rd Edition)](https://thinkpython.com/) — Allen Downey's free CS-oriented book; each chapter is a runnable Jupyter notebook on Colab
+> - [CS50P — CS50's Introduction to Programming with Python](https://cs50.harvard.edu/python/) — Harvard's free, self-paced video course with problem sets
+> - [Exercism Python Track](https://exercism.org/tracks/python) — free practice exercises with personal mentor feedback
 
 **This guide is about professional Python engineering practices**—the tools and habits that turn *"it works on my laptop (if you don't touch anything)"* into software a team can actually build, test, and ship.
 
