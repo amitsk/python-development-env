@@ -94,51 +94,99 @@ flowchart LR
 
 ---
 
-## The "Elephant–Goldfish" Model & Spec-Driven Development (SDD)
+## Spec-Driven Development (SDD): Why Chat History Isn't Enough
 
-Before you install a single AI coding tool, you need one mental model—the **[Elephant–Goldfish Model](https://egm.dev/)**—that explains 90% of why AI agents succeed on some tasks and produce unmaintainable spaghetti on others.
+Before you install an AI coding tool, you need to understand *why* AI agents succeed on well-scoped tasks and produce unmaintainable spaghetti on others.
 
-### Your AI Agent Is Half Elephant, Half Goldfish
+### The Core Problem: Context Drift & Session Amnesia
 
-- **🐘 The Elephant (Pre-trained Knowledge):** An LLM has an elephant's memory for general programming knowledge. It remembers almost every Python standard library module, FastAPI pattern, `pytest` fixture trick, robotics math formula, and RFC ever published.
-- **🐠 The Goldfish (Project & Session Memory):** Across sessions—or as soon as a long conversation fills up the context window—that exact same model has the memory of a goldfish. Every new session wakes up with total amnesia about *your* project: it doesn't know why you rejected a design yesterday, which edge cases crash your drone controller, or that your team uses `uv` and `ty` instead of `pip` and `mypy`.
+An LLM comes pre-trained on almost every Python standard library module, FastAPI pattern, `pytest` fixture trick, and algorithm ever published. Yet **every new session wakes up with zero memory of *your* project**—and during a long, two-hour back-and-forth chat (*"vibe coding"*), the context window fills up and the model starts forgetting constraints from message #3 while fixing a bug in message #47. It doesn't automatically know why you rejected a design yesterday, which edge cases crash your rover controller, or that your team uses `uv` and `ty` instead of `pip` and `mypy`.
 
 ```mermaid
 flowchart TB
-    subgraph Brain["🧠 How an LLM Coding Agent Actually Thinks"]
-        Elephant["🐘 Elephant Memory (Pre-Training)\n• Knows Python 3.14, FastAPI, NumPy, pytest\n• Knows algorithms & common idioms\n• Permanent across all sessions"]
-        Goldfish["🐠 Goldfish Memory (Context Window)\n• Resets every new session or /clear\n• Forgets why you made yesterday's trade-offs\n• Drifts during long 'vibe coding' chats"]
+    subgraph Problem["⚠️ Why 'Vibe Coding' Breaks Down"]
+        Pre["🧠 Pre-Trained Model Knowledge\n• Knows Python 3.14, FastAPI, NumPy, pytest\n• Permanent across all sessions"]
+        Session["💨 Ephemeral Chat Context\n• Resets every new session or /clear\n• Forgets yesterday's trade-offs\n• Drifts during long back-and-forth chats"]
     end
 
-    subgraph SDD["📄 Spec-Driven Development (The Goldfish's External Brain)"]
+    subgraph SDD["📄 Spec-Driven Development (Persistent Repo Memory)"]
         ClaudeMD["CLAUDE.md / AGENTS.md\nRepo stack, rules & uv commands"]
-        SpecMD["specs/feature-xyz.md\nInputs, types, edge cases & non-goals"]
+        SpecMD["Specs & Tasks (specs/ or openspec/)\nGoals, types, edge cases & task checklist"]
         Tests["pytest + Ruff + ty\nDeterministic pass/fail referee"]
     end
 
-    SDD -->|"Loaded into every fresh session"| Goldfish
-    Elephant --> Output["✅ Consistent, Test-Verified Python Code"]
-    Goldfish --> Output
+    SDD -->|"Loaded into every fresh session"| Session
+    Pre --> Output["✅ Consistent, Test-Verified Python Code"]
+    Session --> Output
 ```
 
-### Spec-Driven Development (SDD): Giving the Goldfish a Notebook
+**Spec-Driven Development (SDD)** solves session amnesia and context drift by moving your project context and requirements out of disposable chat history and into version-controlled Markdown files in your repository:
 
-If you build software by casually chatting with an agent back and forth for two hours (*"vibe coding"*), the goldfish eventually forgets the constraints from message #3 while fixing a bug in message #47.
-
-**Spec-Driven Development (SDD)** fixes the goldfish problem by moving your project context and requirements out of ephemeral chat history and into version-controlled files in your repository:
-
-1. **Persistent Repo Memory (`CLAUDE.md` / `AGENTS.md`):** A short file in your repo root that tells every fresh agent session your exact stack (`uv`, `ruff`, `ty`, `pytest`), directory layout, and coding rules.
-2. **Feature Specifications (`specs/<feature>.md`):** Before the agent writes a single line of implementation code, you write (or co-write with the agent) a crisp specification defining the **goal, non-goals, data models/signatures, edge cases, and acceptance criteria**.
+1. **Persistent Repo Memory (`CLAUDE.md` / `AGENTS.md`):** A concise file in your repo root that tells every fresh agent session your exact stack (`uv`, `ruff`, `ty`, `pytest`), directory layout, and coding conventions.
+2. **Written Specifications & Task Lists (`specs/` or `openspec/`):** Before the agent writes implementation code, you co-write a specification defining the **goal, non-goals, data models/signatures, edge cases, and sequential implementation tasks**.
 3. **Fresh-Context Execution & Deterministic Verification:** Because the spec and repo rules live on disk, you can wipe the chat context (`/clear`) between planning, implementation, and review—and let `uv run ruff check .`, `uv run ty check`, and `uv run pytest` act as the unbribeable referee.
 
 ---
 
-## AI Development Tools at a Glance
+### The SDD Ecosystem: OpenSpec, Spec Kit, EGM & Agent Skills
 
-AI tools evolve and change pricing constantly, so always check their official documentation for current setup and plan details; here is the one-sentence field guide to the tools you'll meet in Python workflows today:
+You can practice SDD with nothing more than a `specs/` folder and Markdown files (as we'll do in the walkthrough below), or you can use open-source toolkits that automate the spec lifecycle across your favorite coding agents:
 
-- **[Claude Code](https://github.com/anthropics/claude-code) ([docs](https://docs.anthropic.com/en/docs/claude-code)):** Anthropic's agentic terminal coding tool that reads your repository, edits files, runs shell commands (`uv`, `pytest`, `ruff`), and iterates in a loop until checks pass *(covered in depth below)*.
-- **[GitHub Copilot](https://github.com/features/copilot) & [Copilot CLI](https://docs.github.com/en/copilot/github-copilot-in-the-cli) ([docs](https://docs.github.com/en/copilot)):** GitHub's AI pair programmer offering inline IDE completions, chat, multi-file agent mode, PR reviews, and terminal agent workflows via Copilot CLI *(free for verified students via the [GitHub Student Developer Pack](https://education.github.com/pack))*.
+#### 1. OpenSpec — Lightweight SDD for New and Existing ("Brownfield") Projects
+**[OpenSpec](https://openspec.dev/)** ([`Fission-AI/OpenSpec`](https://github.com/Fission-AI/OpenSpec)) is a lightweight, open-source SDD framework that works across 30+ AI coding assistants (Claude Code, Cursor, GitHub Copilot, Codex, OpenCode, Antigravity, and more). While many spec tools only target brand-new ("greenfield") repos, OpenSpec is designed for **ongoing changes in real, existing codebases** by separating *current truth* from *proposed changes*:
+
+```text
+openspec/
+├── config.yaml                  # Project context & tech stack rules
+├── specs/                       # Living source of truth (how the system works today)
+└── changes/
+    └── add-lidar-filter/        # Isolated folder for one proposed feature or refactor
+        ├── proposal.md          # Why we are making this change & what's in/out of scope
+        ├── specs/               # Delta specs (ADDED / MODIFIED / REMOVED requirements)
+        ├── design.md            # Technical approach & data model decisions
+        └── tasks.md             # Step-by-step implementation checklist for the agent
+```
+
+**How the OpenSpec workflow runs:**
+```bash
+# Install the OpenSpec CLI and initialize your Python repo
+npm install -g @fission-ai/openspec@latest
+cd my-python-project
+openspec init
+```
+Inside your AI coding agent, you drive each feature through four slash commands:
+- **`/opsx:propose <feature>`** *(or `/opsx:explore` first to investigate the codebase)* — Drafts `proposal.md`, delta `specs/`, `design.md`, and `tasks.md` inside `openspec/changes/<feature>/` for you to review before any code is touched.
+- **`/opsx:apply`** — Walks through `tasks.md` step by step, writing the Python implementation and tests.
+- **`/opsx:archive`** — Once tests pass, merges the delta specs into `openspec/specs/` and archives the change so your repo's documentation stays permanently in sync with the code.
+
+#### 2. Pointers to Spec Kit, EGM & Addy Osmani's `agent-skills`
+
+As your projects grow, three other open-source projects pair naturally with OpenSpec:
+
+- **[GitHub Spec Kit (`spec-kit`)](https://github.com/github/spec-kit) ([speckit.org](https://speckit.org/)):** GitHub's open-source SDD toolkit (installable via `uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`) that guides greenfield projects and major features through a five-step pipeline: `/speckit.constitution` (project principles) → `/speckit.specify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.implement`.
+- **[EGM — The Elephant–Goldfish Model](https://egm.dev/):** An SDD methodology and plugin suite (inspired by Dave Rensin's essay on *Elephants and Goldfish*) that pairs a deep-context drafting session with isolated, zero-context reviewer subagents (`/egm-brainstorm`, `/egm-draft`, `/egm-review`, `/egm-drift-report`) that cold-audit your spec for blind spots before implementation begins.
+- **[Addy Osmani's `agent-skills`](https://github.com/addyosmani/agent-skills) ([agenticskills.io](https://agenticskills.io/), [blog](https://addyosmani.com/)):** While **[OpenSpec](https://github.com/Fission-AI/OpenSpec)**, **[Spec Kit](https://github.com/github/spec-kit)**, and **[EGM](https://egm.dev/)** define *what* to build and manage your specification artifacts, Addy Osmani's `agent-skills` complement them by teaching your agent *how* to execute each engineering phase like a senior developer—adding portable `SKILL.md` playbooks and slash commands (`/spec`, `/plan`, `/build`, `/test`, `/review`) for test-driven implementation, code simplification, security hardening, and root-cause debugging.
+
+---
+
+## 🧭 Student Guide: Which Path Should You Actually Take?
+
+If you are a CS student or new developer looking at all the tools and frameworks on this page, **do not try to install everything at once!** Follow this three-stage progression based on what you are building right now:
+
+| Your Stage | Recommended Tooling | Your Daily Workflow |
+|------------|---------------------|---------------------|
+| **Stage 1: Class Assignments, Labs & Solo Scripts** *(Start here!)* | **GitHub Copilot** (free via the [GitHub Student Developer Pack](https://education.github.com/pack)) or **Claude Code**, plus a 15-line `CLAUDE.md` / `AGENTS.md` | Write clear mini-spec prompts, ask the AI to *explain* unfamiliar idioms, and run `uv run ruff check .`, `uv run ty check`, and `uv run pytest` yourself. Skip SDD CLIs for now. |
+| **Stage 2: Hackathons, Group Projects & Capstones** | Add a **`specs/` folder** (manual SDD) *or* run **`openspec init`** ([OpenSpec](https://openspec.dev/)) | Before anyone codes a feature, draft a 1-page spec (`specs/<feature>.md` or `/opsx:propose`) so teammates and AI agents agree on function signatures and edge cases first. |
+| **Stage 3: Internships, Research Labs & Production Repos** | **[OpenSpec](https://github.com/Fission-AI/OpenSpec)** or **[Spec Kit](https://github.com/github/spec-kit)** + **[Addy Osmani's `agent-skills`](https://github.com/addyosmani/agent-skills)** + **[EGM](https://egm.dev/)** | Use OpenSpec/Spec Kit for change tracking, `agent-skills` to enforce senior-level testing/review habits, and EGM when complex designs need adversarial multi-agent spec review. |
+
+---
+
+## AI Coding Tools at a Glance
+
+AI tools evolve and change pricing constantly, so always check their official documentation for current setup and plan details. **Pick one editor integration (like Copilot or Cursor) or one terminal agent (like Claude Code) to start:**
+
+- **[Claude Code](https://github.com/anthropics/claude-code) ([docs](https://docs.anthropic.com/en/docs/claude-code)):** Anthropic's agentic terminal coding tool that reads your repository, edits files, runs shell commands (`uv`, `pytest`, `ruff`), and iterates in a loop until checks pass *(walked through step-by-step below)*.
+- **[GitHub Copilot](https://github.com/features/copilot) & [Copilot CLI](https://docs.github.com/en/copilot/github-copilot-in-the-cli) ([docs](https://docs.github.com/en/copilot)):** GitHub's AI pair programmer inside VS Code and the terminal—**the easiest starting point for students because it is 100% free via the [GitHub Student Developer Pack](https://education.github.com/pack)**.
 - **[Cursor](https://cursor.com) ([docs](https://cursor.com/docs)):** An AI-first code editor forked from VS Code with codebase-indexed chat, inline diff editing (`Cmd/Ctrl+K`), and multi-file agent workflows built into the editor.
 - **[OpenAI Codex CLI](https://github.com/openai/codex) ([OpenAI Codex](https://openai.com/codex/)):** OpenAI's open-source terminal coding agent and cloud coding ecosystem that inspects your repo, edits files, and runs local test and lint commands to verify changes.
 - **[Google Antigravity (`agy`)](https://antigravity.google/docs) ([CLI docs](https://antigravity.google/docs/cli/reference), [Python SDK](https://github.com/google-antigravity/antigravity-sdk-python)):** Google's AI-first development platform and terminal CLI (`agy`) for orchestrating autonomous coding agents, subagents, skills, and MCP tools across your workspace.
@@ -147,9 +195,9 @@ AI tools evolve and change pricing constantly, so always check their official do
 
 ---
 
-## Deep Dive: Spec-Driven Python Development with Claude Code
+## Hands-On Walkthrough: Spec-Driven Python with Claude Code
 
-Let's walk through a real **Spec-Driven Development** workflow using **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)**—showing how to pair the Elephant's Python knowledge with external memory files so the Goldfish never loses the plot.
+Let's walk through a real **Spec-Driven Development** workflow using **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)** and plain Markdown files (no extra frameworks required—though the exact same flow works with OpenSpec's `/opsx:propose` and `/opsx:apply`, or inside GitHub Copilot / Cursor).
 
 ### 1. Install and Launch Claude Code
 
@@ -174,7 +222,7 @@ claude
 
 ### 2. Cure Repo Amnesia with `CLAUDE.md`
 
-Claude Code automatically reads **`CLAUDE.md`** in your repository root at the start of every session. You can generate a starter file by running `/init` inside Claude Code, or create a focused one like this:
+Claude Code automatically reads **`CLAUDE.md`** in your repository root at the start of every session (many other agents read `AGENTS.md` or `.github/copilot-instructions.md`). You can generate a starter file by running `/init` inside Claude Code, or create a focused one like this:
 
 ```markdown
 # CLAUDE.md — Project Memory for AI Agents
@@ -192,11 +240,11 @@ Claude Code automatically reads **`CLAUDE.md`** in your repository root at the s
 - Every new feature or bugfix requires a spec in `specs/` and unit tests in `tests/`.
 ```
 
-Now, even when you close your laptop and start a brand-new session next week, the Goldfish immediately knows your toolchain and rules on turn #1.
+Now, even when you close your laptop and start a brand-new session next week, the agent immediately knows your toolchain and rules on turn #1.
 
 ### 3. Step 1 of SDD: Co-Write the Spec First (Plan Mode)
 
-Suppose we are building a LiDAR range-filtering module for a rover. Instead of typing *"write a lidar filter"* and hoping for the best, start Claude Code in **Plan Mode** (`Shift+Tab` to toggle Plan Mode, or ask it to draft a spec before touching `src/`):
+Suppose we are building a LiDAR range-filtering module for a rover. Instead of typing *"write a lidar filter"* and hoping for the best, start Claude Code in **Plan Mode** (`Shift+Tab` to toggle Plan Mode, or run `/opsx:propose lidar-filter` if using OpenSpec):
 
 ```text
 We need a LiDAR scan filter module for our rover.
@@ -234,7 +282,7 @@ Provide pure, deterministic functions in `src/rover_telemetry/lidar.py` to sanit
 
 ### 4. Step 2 of SDD: Implement Against the Spec in a Fresh Session
 
-Here is the magic of the Elephant–Goldfish model: once `specs/lidar_filter.md` is saved, **run `/clear`** inside Claude Code (or start a fresh session). You just wiped the noisy brainstorming chat, so the context window is 100% clean, focused, and cheap:
+Once `specs/lidar_filter.md` is saved, **run `/clear`** inside Claude Code (or start a fresh session). You just wiped the noisy brainstorming chat, so the context window is 100% clean, focused, and cheap:
 
 ```text
 Implement specs/lidar_filter.md.
@@ -250,10 +298,10 @@ Behind the scenes, Claude Code will:
 
 ### 5. Step 3 of SDD: Independent Spec Verification & One-Shot CLI Runs
 
-You can also invoke Claude Code directly from your shell for one-shot tasks, adversarial code reviews, or piping Unix output straight into the agent:
+You can also invoke Claude Code directly from your shell for one-shot tasks, independent spec audits, or piping Unix output straight into the agent:
 
 ```bash
-# Have a fresh "Goldfish" session audit the implementation against the written spec
+# Have a fresh, unbiased session audit the implementation against the written spec
 claude -p "Compare src/rover_telemetry/lidar.py and tests/test_lidar.py against specs/lidar_filter.md. List any missing edge cases or spec deviations."
 
 # Pipe a failing pytest run or git diff directly into Claude Code
@@ -275,7 +323,7 @@ Never merge code you haven't read and understood. Check for:
 - **Hallucinated APIs:** Inventing a flag or method that existed three versions ago—or never existed at all.
 
 ### 2. Write Prompts Like Mini-Specs (Even for Single Functions)
-Even when you're just asking for a quick helper function, give the Elephant clear constraints instead of making the Goldfish guess:
+Even when you're just asking for a quick helper function in VS Code chat, state the exact signature, constraints, and error behavior instead of making the AI guess:
 
 **Weak prompt (vague vibe coding—guaranteed mystery meat):**
 ```text
@@ -292,7 +340,7 @@ Format for Ruff.
 
 ### 3. Work in Small, Verifiable Commits
 Instead of asking an agent to build an entire application in one giant prompt:
-1. Write/update the spec in `specs/` → review it.
+1. Write/update the spec (`specs/` or `/opsx:propose`) → review it.
 2. Implement the data model & core logic → run `uv run pytest`.
 3. Add the FastAPI route or CLI command → test again.
 4. Commit after each green step (`git commit`) so you always have a clean rollback point.
@@ -350,7 +398,14 @@ claude
 # Inside Claude Code (Spec-Driven Workflow):
 #   /init          -> Generate a starter CLAUDE.md for your repo
 #   Shift+Tab      -> Toggle Plan Mode to co-write specs/<feature>.md before coding
-#   /clear         -> Reset the "Goldfish" context window between spec & implementation
+#   /clear         -> Reset the context window between spec & implementation
+
+# OpenSpec Workflow (across Claude Code, Cursor, Copilot, etc.):
+npm install -g @fission-ai/openspec@latest
+openspec init
+#   /opsx:propose <name> -> Draft proposal.md, delta specs/, design.md, and tasks.md
+#   /opsx:apply          -> Implement tasks step-by-step
+#   /opsx:archive        -> Merge delta specs into openspec/specs/ when done
 
 # One-shot & piped terminal commands
 claude -p "Implement specs/lidar_filter.md and verify with pytest, ruff, and ty"

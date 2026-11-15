@@ -335,7 +335,7 @@ Why do we need *both* `pytest` (Chapter 7) and `ty` (Chapter 8)? Look at these t
 
 ```python
 # Bug #1: Caught by the TYPE CHECKER (ty), might be missed by a lazy test
-def get_ speed_limit(zone: str) -> int:
+def get_speed_limit(zone: str) -> int:
     if zone == "school":
         return 25
     # Oops! Forgot an 'else' return — Python implicitly returns None!

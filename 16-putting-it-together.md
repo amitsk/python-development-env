@@ -4,135 +4,93 @@
 
 ## Overview: The Grand Finale
 
-You have made it to the capstone! Across this guide, you've assembled the complete modern Python engineering toolkit:
+You have made it to the capstone! Across the **Core Track** ([Chapters 1–10](./README.md)), you learned the essential building blocks of modern Python engineering:
 
-- **Isolated Virtual Environments & `uv`** ([Chapters 2](./02-virtual-environments.md) & [3](./03-dependencies.md))
-- **Git Version Control & Branch Workflows** ([Chapter 4](./04-version-control.md))
-- **Instant Linting & Code Formatting with Ruff** ([Chapters 5](./05-linting.md) & [6](./06-code-formatting.md))
-- **Automated Unit Testing with `pytest`** ([Chapter 7](./07-unit-testing.md))
-- **Static Type Checking with `ty`** ([Chapter 8](./08-static-type-checking.md))
-- **Structured Logging with `Loguru`** ([Chapter 9](./09-logging.md))
-- **Automated CI/CD with GitHub Actions** ([Chapter 10](./10-ci-cd.md))
-- **Spec-Driven AI Development (`CLAUDE.md` + `specs/`)** ([Chapter 11](./11-llms.md))
-- **Optional Power-Ups:** Databases ([Ch 12](./12-database-libraries.md)), FastAPI ([Ch 13](./13-fastapi.md)), AWS Lambda ([Ch 14](./14-aws-lambda.md)), and Typer/Rich CLIs ([Ch 15](./15-cli-libraries.md))
+1. **Isolated Environments & Locked Dependencies:** `uv`, `pyproject.toml`, and `uv.lock` ([Chapters 2](./02-virtual-environments.md) & [3](./03-dependencies.md))
+2. **Version Control:** Git branches and Pull Requests ([Chapter 4](./04-version-control.md))
+3. **The Local Quality Quartet:** `ruff check` ([Ch 5](./05-linting.md)), `ruff format` ([Ch 6](./06-code-formatting.md)), `pytest` ([Ch 7](./07-unit-testing.md)), and `ty check` ([Ch 8](./08-static-type-checking.md))
+4. **Automated Cloud Verification:** GitHub Actions CI ([Chapter 10](./10-ci-cd.md))
 
-In this chapter, we wire the entire **Core Track** together into a single, reproducible project setup—using `uv`, a golden `pyproject.toml`, a `Makefile`, `pre-commit` hooks, Cookiecutter templates, GitHub Actions CI, and a **copy-paste AI bootstrap prompt** that builds the whole skeleton for you in 60 seconds.
+When you look at mature open-source repositories, it is easy to get overwhelmed by ten different dot-files in the root directory. **Here is the secret: a rock-solid Python project only needs four core pieces.**
+
+Everything else (`Makefile` shortcuts, `pre-commit` hooks, Cookiecutter templates, or AI bootstrap prompts) is optional convenience that you can layer on later. Let's build the clean, zero-magic core setup first so you understand every single line, and then look at the optional shortcuts.
 
 ```mermaid
-flowchart TB
-    subgraph Local["💻 Your Laptop (Fast Inner Loop)"]
-        Init["1️⃣ Scaffold\nuv init --package myapp\n(or Cookiecutter / AI Prompt)"] --> Code["2️⃣ Spec + Code + Tests\nspecs/ + src/myapp/ + tests/"]
-        Code --> Make["3️⃣ Run 'make all'\n• ruff format & check\n• ty check\n• pytest --cov"]
-        Make --> Hook["4️⃣ git commit\n(pre-commit hooks verify clean diff)"]
+flowchart LR
+    subgraph Local["💻 1. Your Laptop (Inner Loop)"]
+        Init["uv init --package myapp\nuv add --dev ruff ty pytest"] --> Code["Write Code & Tests\nsrc/myapp/ + tests/"]
+        Code --> Check["Run the Quality Quartet\n• uv run ruff format .\n• uv run ruff check .\n• uv run ty check\n• uv run pytest"]
     end
 
-    subgraph Cloud["☁️ GitHub (Automated Outer Loop)"]
-        PR["5️⃣ git push & Open PR"] --> Matrix["6️⃣ GitHub Actions CI\n• Quality job (Ruff + ty on 3.14)\n• Test Matrix (Ubuntu/macOS/Win × 3.13–3.15)"]
-        Matrix --> Merge["7️⃣ All Checks Green -> Merge to main!"]
+    subgraph Cloud["☁️ 2. GitHub (Outer Loop)"]
+        Push["git commit & push\nOpen Pull Request"] --> CI["GitHub Actions (.github/workflows/ci.yml)\nRuns the exact same 4 checks on a clean VM"]
+        CI --> Merge["✅ Green Checkmark -> Merge!"]
     end
 
-    Hook --> PR
+    Check --> Push
 ```
-
-> [!NOTE]
-> Examples in this chapter use **Python 3.14** as the default development version, with `requires-python = ">=3.13"` as the floor and `['3.13', '3.14', '3.15']` in the GitHub Actions test matrix.
 
 ---
 
-## Option A: Bootstrap the Entire Project with One AI Agent Prompt
+## Part 1: The Essential 5-Minute Project Setup (Zero Bloat)
 
-If you use **[Claude Code](./11-llms.md)** (or any terminal coding agent), you don't have to copy-paste six config files by hand. Create an empty directory, launch `claude`, and feed it this **Spec-Driven Bootstrap Prompt**:
+This is the exact project layout you can use for every class project, hackathon, research codebase, or startup backend:
 
 ```text
-Bootstrap a modern Python package named `myapp` in the current directory using `uv`:
-
-1. Project & Layout:
-   - Run `uv init --package --python 3.14 .` (if not initialized) with `src/myapp/` and `tests/`.
-   - Set `requires-python = ">=3.13"` in `pyproject.toml`.
-   - Add dev dependencies via `uv add --dev "pytest>=9.2.0" "pytest-cov>=7.1.0" "ruff>=0.17.0" ty "pre-commit>=4.7.0"`.
-
-2. Tool Configuration (`pyproject.toml`):
-   - Ruff: `line-length = 88`, `target-version = "py314"`, `select = ["E", "W", "F", "I", "B", "C4", "UP"]`.
-   - ty: `python-version = "3.14"`, `include = ["src", "tests"]`.
-   - pytest: `testpaths = ["tests"]`, `addopts = ["-v", "--strict-markers", "--tb=short"]`.
-   - coverage: `source = ["src"]`, `omit = ["*/tests/*"]`.
-
-3. Automation & Guardrails:
-   - Create a `Makefile` (tab-indented) with `.PHONY` targets: `install` (`uv sync`), `format` (`uv run ruff format .`), `lint` (`uv run ruff check .`), `typecheck` (`uv run ty check`), `test` (`uv run pytest --cov=src --cov-report=term-missing`), `all` (`format lint typecheck test`), and `clean`.
-   - Create `.pre-commit-config.yaml` with `astral-sh/ruff-pre-commit` (`v0.17.4`), a local `uv run ty check` hook, and `pre-commit/pre-commit-hooks` (`v6.0.0`).
-   - Create `.github/workflows/ci.yml` using `actions/checkout@v7` and `astral-sh/setup-uv@v10.3.3` (`enable-cache: true`):
-     - `quality` job on `ubuntu-latest` + Python `3.14` running `ruff check`, `ruff format --check`, and `ty check`.
-     - `test` matrix job across `[ubuntu-latest, macos-latest, windows-latest]` × `['3.13', '3.14', '3.15']` running `pytest --cov=src`.
-
-4. Spec-Driven Memory (`CLAUDE.md` & `specs/`):
-   - Create `CLAUDE.md` documenting `uv`, `make all`, type-hint rules, and SDD conventions.
-   - Create `specs/` with a sample `specs/calculator.md` spec, implement `src/myapp/calculator.py` (`add`, `subtract`, `multiply`, `divide` with zero-check), and write parametrized unit tests in `tests/test_calculator.py`.
-
-5. Verify:
-   - Run `make all` and fix any issues until Ruff, ty, and pytest pass with 100% coverage.
+myapp/
+├── .github/
+│   └── workflows/
+│       └── ci.yml            # 4. Automated GitHub Actions check
+├── src/
+│   └── myapp/
+│       ├── __init__.py
+│       └── calculator.py     # 2. Your typed package code
+├── tests/
+│   └── test_calculator.py    # 3. Your pytest suite
+├── .gitignore
+├── pyproject.toml            # 1. Single config file for dependencies + tools
+├── README.md
+└── uv.lock                   # Auto-generated by uv (commit this to Git!)
 ```
 
-In under a minute, your agent scaffolds the repo, locks dependencies in `uv.lock`, writes `CLAUDE.md`, and proves the setup works by running `make all`.
-
----
-
-## Option B: Using a Cookiecutter Template
-
-Want deterministic scaffolding without an LLM? **[Cookiecutter](https://github.com/cookiecutter/cookiecutter)** generates a full project from a maintained template (see also [Copier](https://copier.readthedocs.io/)):
+### Step 1: Scaffold the Package & Install Dev Tools
 
 ```bash
-# Run Cookiecutter directly via uvx (or install globally with `uv tool install cookiecutter`)
-uvx cookiecutter https://github.com/amitsk/cookiecutter-python-library
-
-# Answer the interactive prompts:
-#   project_name: My Amazing Library
-#   project_slug: my_amazing_library
-#   author_name: Your Name
-```
-
-This creates a ready-to-use repository with `src/`, `tests/`, `pyproject.toml`, `.github/workflows/ci.yml`, and `.pre-commit-config.yaml` already wired up.
-
----
-
-## Option C: Step-by-Step Manual Setup (Understanding Every Piece)
-
-Whether you generate your project via an AI prompt or Cookiecutter, you should understand every file in the root directory. Here is the complete blueprint.
-
-### 1. Initialize the Package & Git Repo
-
-```bash
+# Create a src-layout Python package targeting Python 3.14
 uv init --package --python 3.14 myapp
 cd myapp
-mkdir -p tests specs
+
+# Add the four core dev tools (creates .venv and uv.lock automatically)
+uv add --dev pytest pytest-cov ruff ty
+
+# Create the tests directory
+mkdir -p tests
 ```
 
-Create a `.gitignore` so caches, virtual environments, and secrets never touch Git:
+Make sure your `.gitignore` excludes virtual environments, caches, and `.env` secrets:
 
 ```gitignore
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.coverage
-htmlcov/
-.mypy_cache/
-.ty_cache/
 .ruff_cache/
+.ty_cache/
+.coverage
 dist/
-build/
 *.egg-info/
 .env
-.env.local
 ```
 
-### 2. The Golden `pyproject.toml`
+### Step 2: The Clean `pyproject.toml`
+
+Instead of scattering five separate tool config files across your folder, put your settings in **`pyproject.toml`**. Notice we only configure what we actually need—no redundant boilerplate repeating default settings:
 
 ```toml
 [project]
 name = "myapp"
 version = "0.1.0"
 description = "A modern Python application"
-authors = [{ name = "Your Name", email = "your.email@example.com" }]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = []
@@ -143,92 +101,41 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.0",
     "ty",
-    "pre-commit>=4.7.0",
 ]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/myapp"]
-
+# --- 1. Ruff (Linter & Formatter: Chapters 5 & 6) ---
 [tool.ruff]
 line-length = 88
 target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "C4", "UP"]
+# E/W = pycodestyle, F = Pyflakes, I = isort imports, B = bugbear, UP = pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
 
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = ["-v", "--strict-markers", "--tb=short"]
-
+# --- 2. ty (Static Type Checker: Chapter 8) ---
 [tool.ty.environment]
 python-version = "3.14"
 
 [tool.ty.src]
 include = ["src", "tests"]
 
+# --- 3. pytest & Coverage (Unit Testing: Chapter 7) ---
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-v", "--tb=short"]
+
 [tool.coverage.run]
 source = ["src"]
-omit = ["*/tests/*"]
 ```
 
-Install the environment and generate `uv.lock`:
+### Step 3: Write Code, Write Tests & Run the Quality Quartet
 
-```bash
-uv sync
-```
+Create **`src/myapp/calculator.py`**:
 
-### 3. The `Makefile` (One Command to Rule Them All)
-
-[Make](https://www.gnu.org/software/make/) lets you and your CI runner execute the exact same shortcuts (`make all`, `make test`). Remember: Make requires **tabs** (not spaces) to indent recipe lines!
-
-```makefile
-.PHONY: help install format format-check lint lint-fix typecheck ty test all clean
-
-help:
-	@echo "Targets: install | format | lint | typecheck | test | all | clean"
-
-install:
-	uv sync
-
-format:
-	uv run ruff format .
-
-format-check:
-	uv run ruff format --check .
-
-lint:
-	uv run ruff check .
-
-lint-fix:
-	uv run ruff check --fix .
-
-typecheck:
-	uv run ty check
-
-ty: typecheck
-
-test:
-	uv run pytest --cov=src --cov-report=term-missing
-
-all: format lint typecheck test
-	@echo "✓ All checks passed!"
-
-clean:
-	rm -rf .pytest_cache .ruff_cache .ty_cache htmlcov dist build *.egg-info .coverage
-	find . -type d -name __pycache__ -exec rm -rf {} +
-```
-
-### 4. Sample Module & `pytest` Suite
-
-**`src/myapp/calculator.py`:**
 ```python
 """Core calculator operations."""
 
@@ -255,7 +162,8 @@ def divide(a: float, b: float) -> float:
     return a / b
 ```
 
-**`tests/test_calculator.py`:**
+Create **`tests/test_calculator.py`**:
+
 ```python
 """Unit tests for myapp.calculator."""
 import pytest
@@ -281,50 +189,18 @@ def test_divide() -> None:
         divide(10, 0)
 ```
 
-Run the full quality gauntlet locally:
+Now run your **Quality Quartet** right in the terminal (works identically on Windows, macOS, and Linux):
 
 ```bash
-make all
+uv run ruff format .
+uv run ruff check .
+uv run ty check
+uv run pytest --cov=src --cov-report=term-missing
 ```
 
-### 5. Pre-commit Hooks (`.pre-commit-config.yaml`)
+### Step 4: Automate with GitHub Actions CI (`.github/workflows/ci.yml`)
 
- Catch lint, format, and type errors automatically before `git commit` finishes:
-
-```yaml
-repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.4
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
-  - repo: local
-    hooks:
-      - id: ty
-        name: ty
-        entry: uv run ty check
-        language: system
-        types: [python]
-        pass_filenames: false
-
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
-    hooks:
-      - id: trailing-whitespace
-      - id: end-of-file-fixer
-      - id: check-yaml
-      - id: check-added-large-files
-```
-
-Activate the hooks once per clone:
-
-```bash
-uv run pre-commit install
-```
-
-### 6. GitHub Actions CI (`.github/workflows/ci.yml`)
+Create `.github/workflows/ci.yml`. Notice that this file simply runs the **exact same four `uv run` commands** on a clean Ubuntu server every time you push or open a Pull Request—no third-party accounts or tokens required:
 
 ```yaml
 name: CI
@@ -336,9 +212,10 @@ on:
     branches: [main]
 
 jobs:
-  quality:
-    name: Code Quality
+  check:
+    name: Lint, Typecheck & Test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
@@ -346,49 +223,136 @@ jobs:
           enable-cache: true
       - run: uv python install 3.14
       - run: uv sync
-      - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - run: uv run ruff check .
       - run: uv run ty check
-
-  test:
-    name: Test Python ${{ matrix.python-version }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ['3.13', '3.14', '3.15']
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
-        with:
-          enable-cache: true
-      - run: uv python install ${{ matrix.python-version }}
-      - run: uv sync
-      - run: uv run pytest --cov=src --cov-report=xml
-
-      - name: Upload coverage
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
-        uses: codecov/codecov-action@v7
-        with:
-          files: ./coverage.xml
+      - run: uv run pytest --cov=src --cov-report=term-missing
 ```
 
-### 7. Publish to GitHub & Ship Your First Feature PR
+> [!TIP]
+> **When do you need a multi-OS / multi-Python matrix?**
+> For a class project, web app, or internal tool that runs on one Python version, the single-job `ci.yml` above is fast and plenty. When you publish a library for other developers across Windows/macOS/Linux and Python `3.13`–`3.15`, add the `strategy.matrix` block from [Chapter 10](./10-ci-cd.md#matrix-testing-3-oses--3-python-versions-at-once).
+
+### Step 5: Commit, Push to GitHub & Ship Your First PR
 
 ```bash
-# Initial commit & create GitHub repo via GitHub CLI
+# 1. Commit your initial project skeleton
 git add .
 git commit -m "Initial project setup with uv, Ruff, ty, pytest, and CI"
-gh repo create myapp --public --source=. --remote=origin --push
 
-# Daily feature branch workflow
+# 2. Push to a new GitHub repository (create one on github.com/new, then run):
+git branch -M main
+git remote add origin https://github.com/<your-username>/myapp.git
+git push -u origin main
+
+# 3. Daily feature branch workflow (Chapter 4):
 git switch -c feat/power-function
-# ... update specs/, src/, and tests/ ...
-make all
+# ... edit src/myapp/calculator.py and tests/test_calculator.py ...
+uv run ruff format . && uv run ruff check . && uv run ty check && uv run pytest
 git commit -am "Add power() function with unit tests"
 git push -u origin feat/power-function
-gh pr create --fill
+# Now click the "Compare & pull request" link on GitHub!
+```
+
+*(If you have the [GitHub CLI (`gh`)](https://cli.github.com/) installed, you can also create the repo and PR straight from your terminal with `gh repo create myapp --public --source=. --push` and `gh pr create --fill`.)*
+
+---
+
+## Part 2: Optional Quality-of-Life Add-Ons (When Your Project Grows)
+
+You **do not** need the files below on day one. Add them only when you get tired of typing all four `uv run` commands by hand or when a teammate keeps forgetting to run `ruff` before committing.
+
+### Optional Add-On 1: A Short `Makefile` (`make all`)
+
+Instead of typing four commands, a `Makefile` gives you `make all`.
+*(Note for Windows users: `make` is built into macOS/Linux/WSL, or can be installed on Windows via `winget install GnuWin32.Make`. Also remember that `Makefile` indented lines **must use a literal Tab character**, not spaces!)*
+
+```makefile
+.PHONY: install check test all
+
+install:
+	uv sync
+
+check:
+	uv run ruff format --check .
+	uv run ruff check .
+	uv run ty check
+
+test:
+	uv run pytest --cov=src --cov-report=term-missing
+
+all:
+	uv run ruff format .
+	uv run ruff check --fix .
+	uv run ty check
+	uv run pytest --cov=src --cov-report=term-missing
+```
+
+### Optional Add-On 2: `pre-commit` Git Hooks
+
+Want Git to automatically run Ruff and `ty` every time you type `git commit`—and block the commit if there's an error?
+
+1. Install `pre-commit`: `uv add --dev pre-commit`
+2. Create **`.pre-commit-config.yaml`** using `repo: local` so it runs the exact tool versions already locked in your `uv.lock` (instead of downloading a second copy of Ruff):
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ty
+        name: ty typecheck
+        entry: uv run ty check
+        language: system
+        types: [python]
+        pass_filenames: false
+```
+
+3. Activate it once per clone:
+
+```bash
+uv run pre-commit install
+```
+
+---
+
+## Part 3: Fast-Forward Scaffolding (Cookiecutter & AI Prompt)
+
+Once you understand the four core files in Part 1, you don't have to type them from scratch every time you start a new repository.
+
+### Shortcut A: Bootstrap with One AI Agent Prompt ([Chapter 11](./11-llms.md))
+
+If you use **[Claude Code](./11-llms.md)**, **GitHub Copilot**, or **Cursor**, open an empty folder and paste this prompt to generate the entire Part 1 setup (plus a `CLAUDE.md` file for future AI sessions) in 30 seconds:
+
+```text
+Bootstrap a clean Python package named `myapp` in the current directory using `uv`:
+
+1. Run `uv init --package --python 3.14 .` and `uv add --dev pytest pytest-cov ruff ty`.
+2. Configure `pyproject.toml` (`requires-python = ">=3.13"`) with:
+   - `[tool.ruff]`: `line-length = 88`, `target-version = "py314"`, `lint.select = ["E", "W", "F", "I", "B", "UP"]`
+   - `[tool.ty.environment]`: `python-version = "3.14"`, `[tool.ty.src]`: `include = ["src", "tests"]`
+   - `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["-v", "--tb=short"]`
+3. Create `.github/workflows/ci.yml` (`actions/checkout@v7`, `astral-sh/setup-uv@v10.3.3` with `enable-cache: true`) running `ruff format --check .`, `ruff check .`, `ty check`, and `pytest --cov=src`.
+4. Create `CLAUDE.md` documenting the `uv run` commands and type-hint conventions.
+5. Create a sample `src/myapp/calculator.py` and `tests/test_calculator.py`, then run all four `uv run` checks to verify everything passes.
+```
+
+### Shortcut B: Generate from a Cookiecutter Template
+
+Want deterministic scaffolding without an LLM? **[Cookiecutter](https://github.com/cookiecutter/cookiecutter)** generates a full project structure from a template repository:
+
+```bash
+# Run Cookiecutter directly via uvx without installing it globally
+uvx cookiecutter https://github.com/amitsk/cookiecutter-python-library
 ```
 
 ---
@@ -396,22 +360,27 @@ gh pr create --fill
 ## Daily Cheat Sheet & Troubleshooting
 
 ```bash
-# Everyday commands
-make install                     # Sync .venv from uv.lock
-make all                         # Format + lint + typecheck + pytest
-uv add httpx                     # Add runtime dependency
-uv lock --upgrade && uv sync     # Upgrade dependencies intentionally, then run `make all`
-uv run pre-commit run --all-files # Run all pre-commit hooks manually
+# The 4 everyday verification commands (run before every git commit / PR)
+uv run ruff format .              # Auto-format code
+uv run ruff check .               # Check for lint bugs & import sorting
+uv run ty check                   # Check static type annotations
+uv run pytest                     # Run unit tests
 
-# "It passes on my laptop, why did CI fail?"
-rm -rf .venv && uv sync && make all   # Rebuild clean .venv & verify
+# Managing dependencies
+uv add httpx                      # Add a runtime package
+uv add --dev pytest-mock          # Add a dev-only package
+uv sync                           # Sync .venv to match uv.lock
+
+# "Wait, it works on my laptop—why did CI fail?"
+rm -rf .venv && uv sync           # Rebuild a clean .venv from uv.lock and re-test
+git status                        # Check if you forgot to `git add` a new file!
 ```
 
 ### Final Checklist Before Every Pull Request
-- [ ] **Spec updated?** (`specs/<feature>.md` matches what you built)
-- [ ] **`make all` green?** (Ruff lint, Ruff format, `ty` type check, and `pytest` all pass)
+- [ ] **All 4 checks green?** (`ruff format`, `ruff check`, `ty check`, and `pytest` pass)
+- [ ] **Tests added for new behavior?** (Including at least one edge/error case)
 - [ ] **No secrets in `git diff`?** (API keys loaded via `os.environ`, never hardcoded)
-- [ ] **`uv.lock` committed?** (If you added or upgraded dependencies)
+- [ ] **`uv.lock` committed?** (If you added or updated any dependencies)
 
 Happy shipping!
 

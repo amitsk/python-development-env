@@ -134,8 +134,8 @@ flowchart TD
 
 11. [LLMs and AI-Powered Development](./11-llms.md)
     - AI in Python Development & How LLMs Use Python as a Scripting Language
-    - The Elephant–Goldfish Model & Spec-Driven Development (SDD)
-    - AI Coding Tools Overview & Deep Dive into Claude Code with Specs
+    - Spec-Driven Development (SDD): OpenSpec, Spec Kit, EGM & Agent Skills
+    - Student Roadmap, AI Coding Tools Overview & Claude Code Walkthrough
 
 12. [Database Libraries](./12-database-libraries.md)
     - DBAPI, SQLAlchemy, and SQLModel Compared
@@ -158,9 +158,9 @@ flowchart TD
     - Combining Typer and Rich
 
 16. [Putting It All Together](./16-putting-it-together.md)
-    - Bootstrapping a Complete Project with One AI Agent Prompt
-    - Creating a Project from Scratch (`uv`, `pyproject.toml`, `Makefile`, `pre-commit`)
-    - Using Cookiecutter Templates & Publishing with GitHub Actions CI/CD
+    - The Essential 5-Minute Project Setup (`uv`, `pyproject.toml`, Quality Quartet, GitHub Actions CI)
+    - Optional Quality-of-Life Add-Ons (`Makefile` & `pre-commit` Hooks)
+    - Fast-Forward Scaffolding (AI Agent Prompt & Cookiecutter Templates)
 
 ---
 
