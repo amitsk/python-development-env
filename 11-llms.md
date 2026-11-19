@@ -220,12 +220,12 @@ cd rover-telemetry
 claude
 ```
 
-### 2. Cure Repo Amnesia with `CLAUDE.md`
+### 2. Cure Repo Amnesia with `AGENTS.md` & `CLAUDE.md`
 
-Claude Code automatically reads **`CLAUDE.md`** in your repository root at the start of every session (many other agents read `AGENTS.md` or `.github/copilot-instructions.md`). You can generate a starter file by running `/init` inside Claude Code, or create a focused one like this:
+[**`AGENTS.md`**](https://agents.md/) is the open, tool-agnostic "README for AI agents" automatically read by Codex, Google Antigravity, Cursor, GitHub Copilot, and OpenCode, while Claude Code reads **`CLAUDE.md`**. Keep **`AGENTS.md`** in your repository root as your single canonical source of truth—and make `CLAUDE.md` a one-line pointer to it (`See AGENTS.md and follow it.`) so your rules never drift across tools. You can generate a starter file by running `/init` inside Claude Code, or create a focused one like this:
 
 ```markdown
-# CLAUDE.md — Project Memory for AI Agents
+# AGENTS.md — Project Memory for AI Agents
 
 ## Stack & Commands
 - Package & env manager: `uv` (NEVER run bare `pip` or `python`; always use `uv add` and `uv run`)
