@@ -111,6 +111,7 @@ pip install -r requirements.txt
 ```
 
 ### Why `pip` + `requirements.txt` Shows Its Age
+
 - **Slow:** Installing a heavy ML or robotics stack with `pip` feels like watching paint dry.
 - **No separation of direct vs. transitive deps:** Either you list only your top-level packages (so sub-packages drift and break), or you run `pip freeze > requirements.txt` and dump 90 messy sub-packages into one file where nobody knows what your project actually imports directly.
 - **No automatic virtualenv sync:** Uninstall a package in code, and it lingers in your `.venv` forever like a ghost.
@@ -214,6 +215,7 @@ dev = [
 
 > [!NOTE]
 > **Optional dependencies vs. Dependency groups:**
+>
 > - `[project.optional-dependencies]` is for **published extras** that end-users can opt into when installing a library (like `fastapi[standard]` or `scipy[plot]`).
 > - `[dependency-groups]` is for **your team's dev tools** (`pytest`, `ruff`, `ty`) that should never be shipped to end-users.
 
@@ -376,6 +378,7 @@ Let `pyproject.toml` define the **acceptable range**, and let `uv.lock` hold the
 Depending on what you're building in school or at work, you'll see these classic stacks in `pyproject.toml`:
 
 ### 1. Web APIs & Backends
+
 ```toml
 dependencies = [
     "fastapi[standard]>=0.162.0",  # API framework + Uvicorn server + CLI
@@ -385,6 +388,7 @@ dependencies = [
 ```
 
 ### 2. Data Science & Machine Learning
+
 ```toml
 dependencies = [
     "pandas>=3.1.0",         # Tabular data manipulation
@@ -395,6 +399,7 @@ dependencies = [
 ```
 
 ### 3. Robotics, Simulation & Computer Vision
+
 ```toml
 dependencies = [
     "numpy>=2.5.0",                  # Spatial transforms, matrices & sensor arrays
@@ -403,9 +408,11 @@ dependencies = [
     "opencv-python-headless>=4.11",  # Camera frame processing & computer vision
 ]
 ```
+
 *(Note: If you're working with **ROS 2**, system-level message buses like `rclpy` are often installed via OS packages or [Pixi](https://pixi.sh)/RoboStack, while pure-Python planning, vision, and ML modules use `pyproject.toml`.)*
 
 ### 4. Developer CLI Tools
+
 ```toml
 dependencies = [
     "typer>=0.29.0",         # Build CLIs automatically from Python type hints
@@ -444,21 +451,70 @@ Package B requires: numpy>=2.5.0
 ```
 
 Unlike older `pip` versions that would sometimes install a broken combo and let you crash at runtime, **`uv`'s resolver stops immediately and explains the conflict.** To fix it:
+
 1. Check if upgrading Package A (`uv lock --upgrade-package package-a`) adds support for the newer `numpy`.
 2. Relax an overly strict version pin in your own `pyproject.toml`.
 3. Use `uv tree` to inspect which package is holding back the tree.
 
-### Security Auditing (`pip-audit`)
+### Security Auditing (`uv audit`)
 
-Check your dependency tree against known CVE security advisories:
+Check your locked dependency tree against known CVE advisories with uv's built-in auditor (OSV database):
+
+```bash
+uv audit
+```
+
+If you need a tool that also supports other ecosystems or historical `requirements.txt` files, `pip-audit` still works:
 
 ```bash
 uv add --dev pip-audit
 uv run pip-audit
 ```
 
+> [!TIP]
+> **Add a dependency "cooldown" to dodge freshly compromised releases.** In `pyproject.toml`, tell uv to ignore package versions published in the last 7 days during resolution:
+>
+> ```toml
+> [tool.uv]
+> exclude-newer = "7 days"
+> ```
+>
+> This gives the community time to spot a malicious or broken release before it reaches your lockfile. Great for solo projects and student repos; review the trade-off if you need a security patch the day it ships.
+
 > [!WARNING]
 > **Watch out for typosquatting!** Attackers sometimes publish malicious packages on PyPI with names one letter off from popular libraries (like `reqeusts` instead of `requests`, or `beautifulsoup` instead of `beautifulsoup4`). Double-check the spelling before hitting Enter!
+
+---
+
+## uv Workspaces (Monorepos Without the Pain)
+
+When a repo grows past one package—say an API, a shared library, and a CLI—you don't need three lockfiles and three `uv sync` commands. A **uv workspace** shares one `uv.lock` across several packages:
+
+```toml
+# Root pyproject.toml
+[tool.uv.workspace]
+members = ["packages/*"]
+```
+
+```bash
+# Scaffold two packages inside the workspace
+uv init --package packages/core
+uv init --package packages/api
+
+# api depends on core (resolved locally, not from PyPI)
+uv add --package api core
+
+# Install every member into one shared environment
+uv sync --all-packages
+
+# Run tests for just one member
+uv run --package api pytest
+
+# Inspect the workspace
+uv workspace list
+```
+
+Workspaces are ideal for monorepos, plugin architectures, and "library + demo app" repos. For a single class project, a normal uv project is simpler—don't add a workspace until you actually have a second package.
 
 ---
 
@@ -498,6 +554,9 @@ uv lock --upgrade        # refresh uv.lock to newest allowed versions
 uv tree                  # view dependency tree
 uv run pytest            # run command inside .venv
 uvx ruff check .         # run standalone tool once
+uv check                 # type-check with ty (uv 0.13+)
+uv format --check        # format check with Ruff (uv 0.13+)
+uv audit                 # scan locked deps for CVEs (uv 0.13+)
 
 # --- Legacy pip / requirements.txt Compatibility ---
 uv pip install -r requirements.txt
@@ -506,6 +565,7 @@ uv export --format requirements.txt -o requirements.txt
 ```
 
 ### Troubleshooting Tips
+
 - **Package Not Found:** Verify the exact package name on [pypi.org](https://pypi.org) (e.g., `beautifulsoup4`, not `bs4`; `scikit-learn`, not `sklearn`) and check that your `requires-python` matches the package's supported Python versions.
 - **Weird Install Failure:** Run `uv add -v <package>` for verbose logs, or `uv cache clean` if a interrupted download left a corrupted wheel in cache.
 

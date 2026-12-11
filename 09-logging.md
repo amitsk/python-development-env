@@ -38,7 +38,7 @@ flowchart LR
 |------|-----------|
 | **[stdlib `logging`](https://docs.python.org/3/library/logging.html)** | Built into Python. Zero dependencies, slightly verbose setup, spoken by every library on PyPI. |
 | **[Loguru](https://github.com/Delgan/loguru)** | **Our #1 pick for new projects.** Zero boilerplate, automatic colors, easy file rotation, and 1-flag JSON output. |
-| **[Picologging](https://github.com/microsoft/picologging)** | Microsoft's C-accelerated drop-in for `logging` (still beta; wheels only through Python 3.12). |
+| **[structlog](https://github.com/hynek/structlog)** | **Our structured-logging pick.** Turns every log into a dict of key-value pairs, then renders it as pretty console output or JSON for CloudWatch/Datadog. |
 
 ---
 
@@ -94,6 +94,7 @@ Output:
 ```
 
 ### Why `logging.getLogger(__name__)` Matters
+
 Using `__name__` automatically names the logger after your package structure (`myapp.database`, `myapp.api.routes`). That lets you crank up `DEBUG` logs on your own broken module while keeping noisy third-party libraries quiet:
 
 ```python
@@ -283,41 +284,66 @@ logging.basicConfig(handlers=[InterceptHandler()], level=0, force=True)
 
 ---
 
-## 3. Picologging (High-Speed C Extension — With a Catch)
+## 3. structlog (Structured Logging Without Pain)
 
-**[Picologging](https://github.com/microsoft/picologging)** is Microsoft's C-accelerated reimplementation of Python's standard `logging` API. It is 4–17× faster than stdlib `logging` and uses the exact same API (`import picologging as logging`).
-
-> [!WARNING]
-> **Read Before Installing Picologging on Modern Python:**
-> Picologging is still in **beta**, and its latest release (`0.9.3`) only publishes pre-built wheels up through **CPython 3.12**—there are no pre-built wheels for Python 3.13, 3.14, or 3.15.
-> Only reach for Picologging if you are maintaining an existing Python ≤3.12 service that already uses stdlib `logging` and profiling proves logging overhead is a bottleneck. For everything else on Python 3.13–3.15, use **Loguru** or **stdlib `logging`**.
+**[structlog](https://github.com/hynek/structlog)** takes a different approach from `logging` and Loguru: you log **events with key-value data**, and a pipeline of *processors* decides how to render them. In development you get readable, colored output; in production you flip one processor and get JSON that CloudWatch, Datadog, Loki, or Elastic can index without regex parsing.
 
 ```bash
-uv add picologging
+uv add structlog
 ```
 
 ```python
-import picologging as logging
+import structlog
 
-logging.basicConfig(level=logging.DEBUG)
-logger = logging.getLogger(__name__)
+structlog.configure(
+    processors=[
+        structlog.contextvars.merge_contextvars,      # request_id, user_id, ...
+        structlog.processors.add_log_level,
+        structlog.processors.TimeStamper(fmt="iso", utc=True),
+        structlog.processors.JSONRenderer(),          # prod: one JSON object per line
+    ],
+    wrapper_class=structlog.make_filtering_bound_logger(20),  # 20 = INFO
+    cache_logger_on_first_use=True,
+)
 
-logger.info("Same API as stdlib logging, backed by C")
+log = structlog.get_logger()
+log.info("user.created", user_id=42, plan="pro")
 ```
+
+```json
+{"user_id":42,"plan":"pro","event":"user.created","level":"info","timestamp":"2026-12-10T12:00:00.000000Z"}
+```
+
+The superpower is **context binding**: attach a request ID once and every subsequent log line carries it—no more threading `extra={...}` through ten functions:
+
+```python
+from structlog.contextvars import bind_contextvars, clear_contextvars
+
+bind_contextvars(request_id="req-7f3a", path="/users")
+log.info("request.started")
+log.warning("db.slow_query", duration_ms=812)
+clear_contextvars()
+```
+
+For local development, swap the renderer for `structlog.dev.ConsoleRenderer()` to get colored, aligned output. structlog can also wrap the stdlib `logging` module (`structlog.stdlib.ProcessorFormatter`), so logs from FastAPI, SQLAlchemy, and `httpx` still flow through the same JSON pipeline.
+
+> [!WARNING]
+> **Historical note: Picologging is no longer maintained.** Microsoft archived the [Picologging](https://github.com/microsoft/picologging) repository in October 2026; its last PyPI release is `0.9.3` (2023) with pre-built wheels only through CPython 3.12. Don't start new projects on it. If you maintain a Python ≤3.12 service where profiling proves stdlib logging is the bottleneck, keep the existing dependency—but plan a migration to stdlib `logging`, Loguru, or structlog.
 
 ---
 
 ## Head-to-Head Comparison
 
-| Feature | `logging` (stdlib) | Loguru | Picologging |
+| Feature | `logging` (stdlib) | Loguru | structlog |
 |---|---|---|---|
-| **Setup boilerplate** | Verbose (handlers/formatters) | **Zero** (`from loguru import logger`) | Same as `logging` |
-| **Colored terminal output** | Manual | **Built-in** | Manual |
-| **File rotation & `.gz`** | Manual (`RotatingFileHandler`) | **1 line (`rotation="10 MB"`)** | Manual |
-| **Structured JSON** | Needs `python-json-logger` | **Built-in (`serialize=True`)** | Custom formatter |
-| **Variable-inspecting tracebacks** | Basic | **Built-in (`logger.exception()`)** | Basic |
-| **Python 3.13–3.15 support** | Built-in | **Full support** | Beta; wheels stop at 3.12 |
-| **Best for** | Zero-dependency libraries | **New applications & scripts** | Legacy 3.12 hot-path services |
+| **Setup boilerplate** | Verbose (handlers/formatters) | **Zero** (`from loguru import logger`) | Small config (processor pipeline) |
+| **Colored terminal output** | Manual | **Built-in** | `ConsoleRenderer()` in dev |
+| **File rotation & `.gz`** | Manual (`RotatingFileHandler`) | **1 line (`rotation="10 MB"`)** | Pair with `logging.handlers` |
+| **Structured JSON** | Needs `python-json-logger` | **Built-in (`serialize=True`)** | **First-class (`JSONRenderer`)** |
+| **Context binding** | Manual `extra={...}` | `logger.bind(...)` | **`bind_contextvars()` (async-safe)** |
+| **Variable-inspecting tracebacks** | Basic | **Built-in (`logger.exception()`)** | Via stdlib integration |
+| **Python 3.13–3.15 support** | Built-in | **Full support** | **Full support** |
+| **Best for** | Zero-dependency libraries | **Scripts & small apps** | **FastAPI / Lambda / observability pipelines** |
 
 ---
 

@@ -9,6 +9,7 @@
 Imagine a world where every time you or your teammate pushes a commit or opens a Pull Request on GitHub, a brand-new cloud machine spins up in seconds, installs your exact `uv.lock` dependencies, runs `ruff`, checks types with `ty`, runs your entire `pytest` suite across Python 3.13, 3.14, and 3.15, and posts a green checkmark (or a red ❌) right on the PR.
 
 That is **CI/CD**:
+
 - **Continuous Integration (CI):** Automatically building, linting, type-checking, and testing every code change the moment it is pushed to Git. No more *"Oh, I forgot to run `pytest` before pushing"* or *"Wait, it passed on my MacBook, why does it crash on Linux?"*
 - **Continuous Deployment / Delivery (CD):** Automatically packaging and shipping your code (to PyPI, AWS Lambda, or a container registry) once every CI check turns green.
 
@@ -25,10 +26,11 @@ That is **CI/CD**:
 flowchart LR
     Push["💻 git push / Open PR"] --> Trigger["⚡ GitHub Actions Triggered"]
     subgraph Gauntlet["🤖 Fresh Cloud Runner (ubuntu-latest)"]
-        Checkout["1. actions/checkout@v7"] --> SetupUV["2. setup-uv@v10.3.3\n+ uv sync"]
+        Checkout["1. actions/checkout@v7"] --> SetupUV["2. setup-uv@v10.4.2\n+ uv sync --locked"]
         SetupUV --> Lint["3. ruff check &\nruff format --check"]
         Lint --> Type["4. ty check src/"]
-        Type --> Test["5. pytest --cov=src"]
+        Type --> Audit["5. uv audit"]
+        Audit --> Test["6. pytest --cov=src"]
     end
     Trigger --> Checkout
     Test -- "✅ All Pass" --> Merge["🟢 PR Ready to Merge!"]
@@ -40,6 +42,7 @@ flowchart LR
 ## Introduction to GitHub Actions
 
 **[GitHub Actions](https://github.com/features/actions)** is built directly into GitHub.
+
 - **Generous Free Tier:** Completely free for public open-source repositories, plus free monthly minutes for private repos (and extra benefits via the GitHub Student Developer Pack).
 - **Configured as Code:** Your pipeline is just a YAML file inside `.github/workflows/` tracked right alongside your Python code.
 - **Multi-OS Runners:** Spin up Linux (`ubuntu-latest`), macOS (`macos-latest`), or Windows (`windows-latest`) VMs on demand.
@@ -88,24 +91,31 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-
-      - name: Set up Python
-        run: uv python install 3.14
+          python-version: "3.14"
+          require-checksums: true
 
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked
 
       - name: Lint with Ruff
         run: uv run ruff check .
@@ -114,7 +124,10 @@ jobs:
         run: uv run ruff format --check .
 
       - name: Type check
-        run: uv run ty check src/
+        run: uv run ty check src/ --output-format github
+
+      - name: Audit dependencies
+        run: uv audit
 
       - name: Run tests
         run: uv run pytest --cov=src --cov-report=xml
@@ -123,14 +136,18 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           files: ./coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}   # required for private repos
 ```
 
 ### Important Details in That File (Don't Copy Stale 2024 YAML!)
 
 > [!IMPORTANT]
+>
 > 1. **Use `actions/checkout@v7`:** Older blog posts still show `actions/checkout@v4`, which ran on Node 20 (a runtime GitHub is retiring). Use `@v7`.
-> 2. **Pin a full version on `astral-sh/setup-uv@v10.3.3`:** `setup-uv` dropped moving major tags, so always pin a full release version like `@v10.3.3` (check [setup-uv releases](https://github.com/astral-sh/setup-uv/releases) for the latest) and set `enable-cache: true` so `uv` caches downloaded wheels across runs!
-> 3. **Supply-Chain Security Pro-Tip:** For high-security production repos, you can pin third-party actions to an immutable 40-character Git commit SHA (`uses: astral-sh/setup-uv@<40-char-sha> # v10.3.3`).
+> 2. **Pin a full version on `astral-sh/setup-uv@v10.4.2`:** `setup-uv` dropped moving major tags, so always pin a full release version like `@v10.4.2` (check [setup-uv releases](https://github.com/astral-sh/setup-uv/releases) for the latest), set `enable-cache: true`, and turn on `require-checksums: true` so uv only accepts downloads whose checksums it recognizes.
+> 3. **Pass the Python version to `setup-uv`, not to `uv python install`:** the `python-version` input overrides `.python-version`/`requires-python` for the whole job. This is what makes matrix jobs actually test the matrix.
+> 4. **Sync with `uv sync --locked`:** plain `uv sync` will re-resolve and can quietly rewrite `uv.lock` in CI. `--locked` fails the job instead, so a stale lockfile can never slip through.
+> 5. **Supply-Chain Security Pro-Tip:** For high-security production repos, pin *every* third-party action to an immutable 40-character Git commit SHA (`uses: astral-sh/setup-uv@<40-char-sha> # v10.4.2`), including `pypa/gh-action-pypi-publish`.
 
 ---
 
@@ -143,9 +160,17 @@ name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -155,16 +180,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v10.3.3
+      - name: Install uv and select Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-
-      - name: Set up Python ${{ matrix.python-version }}
-        run: uv python install ${{ matrix.python-version }}
+          python-version: ${{ matrix.python-version }}
+          require-checksums: true
 
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked
 
       - name: Run tests
         run: uv run pytest
@@ -183,16 +207,24 @@ name: CI
 
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.14
-      - run: uv sync
+          python-version: "3.14"
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
@@ -200,26 +232,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.14
-      - run: uv sync
-      - run: uv run ty check src/
+          python-version: "3.14"
+          require-checksums: true
+      - run: uv sync --locked
+      - run: uv run ty check src/ --output-format github
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.14"
+          require-checksums: true
+      - run: uv sync --locked
+      - run: uv audit
 
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.14
-      - run: uv sync
+          python-version: "3.14"
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run pytest --cov=src
 
   all-checks-passed:
-    needs: [lint, typecheck, test]
+    needs: [lint, typecheck, audit, test]
     runs-on: ubuntu-latest
     steps:
       - run: echo "All checks passed!"
@@ -242,6 +288,13 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   PYTHON_VERSION: '3.14'
 
@@ -251,14 +304,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install ${{ env.PYTHON_VERSION }}
-      - run: uv sync
+          python-version: ${{ env.PYTHON_VERSION }}
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run ruff check . --output-format=github
       - run: uv run ruff format --check .
-      - run: uv run ty check src/
+      - run: uv run ty check src/ --output-format github
+      - run: uv audit
 
   test:
     name: Test Python ${{ matrix.python-version }}
@@ -271,11 +326,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install ${{ matrix.python-version }}
-      - run: uv sync
+          python-version: ${{ matrix.python-version }}
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run pytest -v --cov=src --cov-report=xml --cov-report=term
 
       - name: Upload coverage
@@ -283,6 +339,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           files: ./coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}   # required for private repos
 
   publish:
     name: Publish to PyPI
@@ -291,16 +348,19 @@ jobs:
     if: github.event_name == 'release'
     permissions:
       id-token: write  # Enables OIDC Trusted Publishing with PyPI!
+      contents: read
 
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install ${{ env.PYTHON_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv build
       - name: Publish package distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@v1.14.3
 ```
 
 *(See [PyPI's Trusted Publishers guide](https://docs.pypi.org/trusted-publishers/) to link your GitHub repo on pypi.org in 30 seconds.)*
@@ -325,6 +385,7 @@ Nothing says *"This repo is actually maintained"* to recruiters and teammates li
 ## CI/CD Best Practices & Lifesavers
 
 ### 1. Set `timeout-minutes` So Hung Tests Don't Burn All Your Free Minutes
+
 If a test accidentally waits on `input()` or an infinite `while True:` robotics loop, GitHub Actions will happily let it spin for **6 hours** by default! Cap it at 10 minutes:
 
 ```yaml
@@ -335,6 +396,7 @@ jobs:
 ```
 
 ### 2. Store Secrets in GitHub Settings, Never in YAML
+
 Need an API key or cloud credential during CI/CD? Add it under **Repo Settings → Secrets and variables → Actions**, then reference it via `${{ secrets.MY_KEY }}`:
 
 ```yaml
@@ -345,10 +407,12 @@ Need an API key or cloud credential during CI/CD? Add it under **Repo Settings �
 ```
 
 ### 3. Turn On Branch Protection (Make Green CI Mandatory)
+
 A CI pipeline is just a polite suggestion if people can still click **Merge** when it's red!
 Go to your repo's **Settings → Rules → Rulesets** (or **Branches**), target `main`, and check **Require status checks to pass before merging**. Now `main` is officially invincible against broken tests.
 
 ### 4. Test Workflows Locally with `act`
+
 Tired of making 8 commits named `"fix ci yaml typo"` just to test your workflow file? **[act](https://github.com/nektos/act)** runs your GitHub Actions workflows locally inside Docker:
 
 ```bash
@@ -370,20 +434,24 @@ act -j test
 # Minimal modern Python CI (.github/workflows/ci.yml)
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.14
-      - run: uv sync
+          python-version: "3.14"
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run ty check src/
+      - run: uv run ty check src/ --output-format github
+      - run: uv audit
       - run: uv run pytest --cov=src --cov-report=xml
 ```
 

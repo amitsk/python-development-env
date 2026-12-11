@@ -38,6 +38,7 @@ Then you zip it up, email it to your lab partner, they edit three files, email b
 - **Free and Open Source.**
 
 ### Essential Resources
+
 - [Git on GitHub](https://github.com/git/git)
 - [Official Git Documentation](https://git-scm.com/doc)
 - [Pro Git Book](https://git-scm.com/book/en/v2) (100% free online and genuinely readable)
@@ -47,12 +48,14 @@ Then you zip it up, email it to your lab partner, they edit three files, email b
 ## Installing Git
 
 ### macOS
+
 ```bash
 # Using Homebrew (recommended)
 brew install git
 ```
 
 ### Linux
+
 ```bash
 # Debian / Ubuntu / Raspberry Pi OS
 sudo apt install git
@@ -65,12 +68,15 @@ sudo pacman -S git
 ```
 
 ### Windows
+
 Download the installer from [git-scm.com](https://git-scm.com/download/win) or run in PowerShell:
+
 ```powershell
 winget install Git.Git
 ```
 
 Verify your install:
+
 ```bash
 git --version
 ```
@@ -234,6 +240,7 @@ git branch -d add-login-feature
 ## Protecting Your Repo with `.gitignore`
 
 A **`.gitignore`** file tells Git which files and folders it should completely ignore. You **never** want to commit:
+
 - **Virtual environments (`.venv/`, `venv/`)** — massive, OS-specific, and rebuildable from `uv.lock`
 - **Bytecode caches (`__pycache__/`, `.pytest_cache/`, `.ruff_cache/`)** — auto-generated noise
 - **Secrets (`.env`, API keys, cloud credentials)** — security nightmare!
@@ -293,6 +300,7 @@ Thumbs.db
 ## Habits That Make Teammates Love You
 
 ### 1. Write Commit Messages for Future You
+
 Six months from now, when you're hunting down why a sensor threshold changed, which `git log` would you rather read?
 
 ```bash
@@ -307,11 +315,13 @@ git commit -m "asdfasdf"
 ```
 
 ### 2. Never Commit Secrets (And What to Do If You Do)
+
 > [!CAUTION]
 > Never commit API keys, database passwords, AWS credentials, or `.env` files. Automated bots scrape public GitHub commits within **seconds** of a push looking for leaked keys.
 > If you ever accidentally commit and push a secret: **deleting the file in a new commit does NOT erase it from Git history!** Immediately go to the provider's dashboard and **revoke/rotate the key** first.
 
 ### 3. Always Check `git diff` Before Committing
+
 Running `git add .` blindly is how temporary `print("HERE 123")` statements and 50 MB CSV files sneak into your Pull Request. Run these first:
 
 ```bash
@@ -342,6 +352,7 @@ git revert <commit_hash>
 ```
 
 ### Surviving a Merge Conflict
+
 When you and a teammate edit the exact same lines of the same file, Git pauses the merge and puts conflict markers inside the file:
 
 ```python
@@ -353,11 +364,13 @@ MAX_SPEED_MPS = 3.5
 ```
 
 Don't panic!
+
 1. Open the file in VS Code (which gives you nice buttons like *Accept Current*, *Accept Incoming*, or edit by hand).
 2. Pick the code you want to keep and **delete the `<<<<<<<`, `=======`, and `>>>>>>>` marker lines**.
 3. Run `git add filename.py` and `git commit` to finish the merge.
 
 ### Parking Unfinished Work (`git stash`)
+
 Need to switch branches right now for an urgent bugfix, but your current files are half-written?
 
 ```bash

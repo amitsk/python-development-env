@@ -1,0 +1,25 @@
+# Link checker for the Python Dev Environment guide.
+# Run locally with: lychee --config .lychee.toml './**/*.md'
+
+max_retries = 2
+retry_wait_time = 3
+timeout = 30
+max_concurrency = 8
+
+# GitHub and a few docs sites answer bots with 403/429; those are not dead links.
+accept = ["200..=299", "403", "429"]
+
+exclude = [
+  # Local dev servers shown in examples
+  '^https?://(localhost|127\.0\.0\.1)',
+  # Placeholder domains from copy-paste examples
+  '^https://api\.example\.com',
+  '^https://github\.com/<your-username',
+  '^https://(www\.)?github\.com/username/',
+  '^https://codecov\.io/gh/username/',
+]
+
+exclude_path = [
+  'node_modules',
+  '\.venv',
+]

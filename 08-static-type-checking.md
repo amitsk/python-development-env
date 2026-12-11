@@ -54,7 +54,7 @@ flowchart LR
 > [!TIP]
 > **Don't copy old 2019 type hints!**
 > In older Python (`3.8` and earlier), you had to write `from typing import List, Dict, Tuple, Optional, Union`.
-> Since Python 3.9 and 3.10 (and we target **3.14+**), you use built-in types directly (`list[int]`, `dict[str, float]`) and the clean pipe operator (`str | None`)!
+> Since Python 3.9 and 3.10 (and we target **3.13+**), you use built-in types directly (`list[int]`, `dict[str, float]`) and the clean pipe operator (`str | None`)!
 
 ### 1. Variables & Functions
 
@@ -164,7 +164,7 @@ def get_user_pose(user_id: UserId) -> PoseMatrix:
 
 | Tool | Built By | Written In | The Vibe |
 |------|----------|------------|----------|
-| **[ty](https://github.com/astral-sh/ty)** | Astral (`uv` / `Ruff` team) | Rust | **Tutorial default.** Blazing fast, great diagnostics, built-in LSP. Currently **beta** (`0.0.100`). |
+| **[ty](https://github.com/astral-sh/ty)** | Astral (`uv` / `Ruff` team) | Rust | **Tutorial default.** Blazing fast, great diagnostics, built-in LSP. **Stable since 1.0** (December 2026). |
 | **[mypy](https://github.com/python/mypy)** | Python / Dropbox | Python | The battle-tested pioneer. Slower on huge repos, rock-solid stability. |
 | **[Pyright](https://github.com/microsoft/pyright)** / Pylance | Microsoft | TypeScript | Powers VS Code's in-editor type checking via Pylance. |
 | **[Pyrefly](https://pyrefly.org/)** | Meta | Rust | Fast, next-gen Rust checker designed for massive codebases. |
@@ -176,7 +176,7 @@ def get_user_pose(user_id: UserId) -> PoseMatrix:
 **[ty](https://docs.astral.sh/ty/)** comes from Astral (the creators of `uv` and `Ruff`). Written in Rust, it checks projects in a fraction of a second and prints Rust-compiler-style error messages that actually show you *where* a type came from.
 
 > [!NOTE]
-> **`ty` is currently in Beta (`0.0.100`).** It is already super practical for daily work, but because its rule set is still evolving, **pin its version in `pyproject.toml` / `uv.lock`** so a minor update doesn't surprise your CI pipeline on a Tuesday morning. (Try it in your browser at [play.ty.dev](https://play.ty.dev)!)
+> **`ty` reached 1.0 in December 2026 and is production-ready.** It is already the default type checker at OpenAI, where Astral reports a median 24× speedup and 73% lower peak memory versus the previous checker. Its rule set is still evolving quickly, so **keep it pinned in `uv.lock`** so a new release doesn't surprise your CI pipeline on a Tuesday morning. (Try it in your browser at [play.ty.dev](https://play.ty.dev)!)
 
 ### Install and Run `ty`
 
@@ -197,13 +197,16 @@ uvx ty check
 requires-python = ">=3.13"
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.13"
 
 [tool.ty.src]
 include = ["src", "tests"]
 ```
 
 *(Full configuration reference: [docs.astral.sh/ty/reference/configuration](https://docs.astral.sh/ty/reference/configuration/).)*
+
+> [!TIP]
+> **Annotate pull requests automatically:** `uv run ty check --output-format github` emits GitHub Actions annotations, so type errors show up inline on the changed lines. If you're adopting `ty` in a large legacy repo, the new baseline feature (`ty check --update-baseline`) lets you freeze today's errors and fail CI only on *new* ones.
 
 ### Watching `ty` Catch a Bug
 
@@ -267,7 +270,7 @@ Configure `mypy` in `pyproject.toml`:
 
 ```toml
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.13"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -299,7 +302,7 @@ uvx pyrefly check
 
 ```toml
 [tool.pyrefly]
-python-version = "3.14"
+python-version = "3.13"
 ```
 
 Once configured, `uvx pyrefly check calculator.py` catches the bug immediately:
@@ -329,7 +332,7 @@ Want VS Code to underline type errors live while you type? Add this to `.vscode/
 
 ---
 
-## Remember: Types and Tests Are Partners, Not Replacements!
+## Remember: Types and Tests Are Partners, Not Replacements
 
 Why do we need *both* `pytest` (Chapter 7) and `ty` (Chapter 8)? Look at these two broken functions:
 
@@ -369,6 +372,7 @@ Run both!
 uv add --dev ty
 uv run ty check
 uv run ty check src/
+uv run ty check --output-format github   # inline annotations in GitHub Actions
 uvx ty check
 
 # mypy (Classic standard)
@@ -380,7 +384,7 @@ uv run mypy --strict src/
 uvx pyrefly init
 uvx pyrefly check
 
-# Modern Python 3.14+ Type Hint Cheat Sheet
+# Modern Python 3.13+ Type Hint Cheat Sheet
 def process(items: list[int], label: str | None = None) -> dict[str, float]: ...
 type SensorId = str
 ```

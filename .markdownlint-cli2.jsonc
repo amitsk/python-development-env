@@ -1,0 +1,13 @@
+{
+  // Markdown style for the Python Dev Environment guide.
+  // Prose is intentionally long-form, and tables use compact pipes.
+  "config": {
+    "MD013": false, // line length: prose lines are deliberately long
+    "MD060": false, // table column style: compact pipes are fine
+    "MD010": { "code_blocks": false }, // Makefile recipes must use tabs
+    "MD029": false, // multi-step lists are interrupted by full-width code blocks
+    "MD028": false // stacked GitHub alerts ("> [!TIP]" then "> [!WARNING]")
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/**", ".venv/**"]
+}

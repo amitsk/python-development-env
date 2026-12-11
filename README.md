@@ -18,6 +18,7 @@ This tutorial is built for **CS students, self-taught coders, and new developers
 
 > [!IMPORTANT]
 > **This is not a "What is a variable?" Python tutorial.** If you want to learn or brush up on core Python syntax first, check out these classics and come right back:
+>
 > - [Official Python Tutorial](https://docs.python.org/3/tutorial/) — straight from the source at Python.org (free, always current)
 > - [Automate the Boring Stuff with Python (3rd Edition)](https://automatetheboringstuff.com/) — free to read online; legendary book for building practical scripts fast
 > - [Real Python](https://realpython.com/) — deep-dive tutorials when you want to see how something works (mix of free and paid content)
@@ -96,6 +97,7 @@ flowchart TD
    - Using `pip` for Package Management
    - Managing Dependencies with `uv`
    - Working with `pyproject.toml` and Lockfiles
+   - Security Auditing and uv Workspaces
 
 4. [Version Control](./04-version-control.md)
    - Goodbye `project_final_v2_ACTUALLY_FINAL.zip`
@@ -124,7 +126,7 @@ flowchart TD
 
 9. [Logging](./09-logging.md)
    - `print()` vs. Proper Logging
-   - Python `logging` stdlib, `loguru`, and `picologging`
+   - Python `logging` stdlib, `loguru`, and `structlog`
    - Structured Logging and Log Rotation
 
 10. [CI/CD](./10-ci-cd.md)
@@ -151,6 +153,7 @@ flowchart TD
     - Serverless Python with AWS Lambda
     - AWS SAM for Local Development and Deployment
     - AWS Lambda Powertools for Production
+    - Lambda Web Functions (FastAPI preview)
 
 15. [CLI Libraries](./15-cli-libraries.md)
     - Building CLI Tools with Typer
@@ -172,23 +175,21 @@ flowchart TD
 
 ## Getting Started (Which Python Version?)
 
-Start with [Chapter 1: Introduction](./01-introduction.md).
+Start with [Chapter 1: Introduction](./01-introduction.md), which covers the version guidance in detail.
 
-As of November 2026:
-- **Python 3.15** is the newest stable release (shipped October 9, 2026; currently at 3.15.2).
-- **Python 3.14** is the battle-tested sweet spot with a full year of pre-compiled binary wheels (`numpy`, `torch`, robotics simulators, etc.).
+As of December 2026:
+
+- **Python 3.15** is the newest stable release (`3.15.3`).
+- **Python 3.14** is the recommended daily driver for this guide's examples (a full year of pre-built wheels).
 - **Python 3.13** is the practical minimum floor (`requires-python = ">=3.13"`).
 
 Examples in the core chapters use **3.14** because having every C++/Rust-backed package install in two seconds without compiling from source is much more fun than chasing bleeding-edge version numbers. Don't start a brand-new project on Python 3.11 just because a Stack Overflow answer from 2024 had it in a screenshot!
 
-> [!TIP]
-> **What's cool in Python 3.15?** It brings **lazy imports** (faster CLI startup for free), built-in `frozendict` and `sentinel` types, **UTF-8 by default** everywhere (goodbye weird Windows file encoding bugs), comprehension unpacking, and a stable ABI for free-threaded (no-GIL) builds. Add `3.15` to your GitHub Actions CI matrix now, and flip your local default once all your favorite libraries ship 3.15 wheels.
-
-**Last reviewed:** November 2026 (Python 3.15 current stable; 3.14 in examples; `requires-python >= 3.13`; `uv` project workflow).
+**Last reviewed:** December 2026 (Python 3.15 current stable; 3.14 in examples; `requires-python >= 3.13`; `uv` 0.13 project workflow). See [VERSIONS.md](./VERSIONS.md) for the pinned tool versions and their verification dates.
 
 ## Contributing
 
-Spotted a typo, a broken link, or a tool that changed its flags? Open an issue or send a pull request! Bugs in tutorials have a weirdly long half-life, and we'd love your help squashing them.
+Spotted a typo, a broken link, or a tool that changed its flags? Open an issue or send a pull request! Bugs in tutorials have a weirdly long half-life, and we'd love your help squashing them. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the local checks and version-update workflow.
 
 ## License
 

@@ -7,6 +7,7 @@
 ![Global Python Chaos vs Isolated Virtual Environments](./assets/venv-isolation.png)
 
 Imagine two projects sitting on your laptop:
+
 - **Project A (Your Robotics Lab Homework):** Needs a simulator package that only works with `numpy 1.26` on Python 3.13.
 - **Project B (Your Hackathon Web App):** Needs the brand-new ML library that demands `numpy 2.5` on Python 3.14.
 
@@ -299,13 +300,16 @@ deactivate
 ## Troubleshooting Common Headaches
 
 ### `uv: command not found` or `python3.14: command not found`
+
 Your terminal's `PATH` hasn't picked up the new install yet. Close and reopen your terminal window (or run `source ~/.bashrc` / `source ~/.zshrc`). Run `uv python list` to see every Python interpreter `uv` knows about.
 
 ### Permission Denied Errors (Step Away From `sudo`!)
+
 > [!CAUTION]
 > **Never run `sudo pip install` or `sudo uv venv`!** Running package tools as `root` litters your project directory with root-owned files that your normal user account can't edit or delete, and can corrupt your OS's built-in Python utilities. If you get a permission error, check that you own the project folder (`ls -la`).
 
 ### My Editor Shows Red Squiggles Under Installed Imports
+
 VS Code is probably looking at your global system Python instead of `.venv`. Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS) → **Python: Select Interpreter** → pick the one labeled `('.venv': venv) ./venv/bin/python`.
 
 ---

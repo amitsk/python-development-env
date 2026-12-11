@@ -22,9 +22,11 @@ Both change how you work as a developer. And neither replaces your type checker,
 Before we look at coding tools like Copilot or Claude Code, let's talk about a massive shift in how AI systems actually solve hard problems.
 
 ### The Problem: LLMs Are Terrible Calculators
+
 An LLM predicts words based on patterns. Ask it to write a poem about a segfault, and it's brilliant. Ask it to multiply `84,912,847 × 93,104,729` or compute the inverse kinematics for a 6-DOF robot arm purely in its head (token by token), and it can easily hallucinate a confident-sounding wrong number.
 
-### The Fix: Don't Guess It—Script It in Python!
+### The Fix: Don't Guess It—Script It in Python
+
 Instead of guessing the answer, modern LLMs use **Python as an executable scratchpad and glue language**. When you give an LLM a complex analytical, mathematical, or multi-step task, here is what happens behind the scenes:
 
 ```mermaid
@@ -45,6 +47,7 @@ sequenceDiagram
 ```
 
 ### Why Python Won This Job
+
 Why did every major AI lab choose Python as the default runtime for LLM sandboxes, "Code Interpreter" tools, and agentic workflows?
 
 1. **High Expressiveness per Token:** LLMs pay a cost (in latency and context window) for every token they generate. A 15-line Python script using `pandas`, `scipy`, or `httpx` can do what takes 120 lines of boilerplate in Java or C++. Fewer tokens = faster generation and fewer syntax mistakes.
@@ -133,6 +136,7 @@ flowchart TB
 You can practice SDD with nothing more than a `specs/` folder and Markdown files (as we'll do in the walkthrough below), or you can use open-source toolkits that automate the spec lifecycle across your favorite coding agents:
 
 #### 1. OpenSpec — Lightweight SDD for New and Existing ("Brownfield") Projects
+
 **[OpenSpec](https://openspec.dev/)** ([`Fission-AI/OpenSpec`](https://github.com/Fission-AI/OpenSpec)) is a lightweight, open-source SDD framework that works across 30+ AI coding assistants (Claude Code, Cursor, GitHub Copilot, Codex, OpenCode, Antigravity, and more). While many spec tools only target brand-new ("greenfield") repos, OpenSpec is designed for **ongoing changes in real, existing codebases** by separating *current truth* from *proposed changes*:
 
 ```text
@@ -148,13 +152,16 @@ openspec/
 ```
 
 **How the OpenSpec workflow runs:**
+
 ```bash
 # Install the OpenSpec CLI and initialize your Python repo
 npm install -g @fission-ai/openspec@latest
 cd my-python-project
 openspec init
 ```
+
 Inside your AI coding agent, you drive each feature through four slash commands:
+
 - **`/opsx:propose <feature>`** *(or `/opsx:explore` first to investigate the codebase)* — Drafts `proposal.md`, delta `specs/`, `design.md`, and `tasks.md` inside `openspec/changes/<feature>/` for you to review before any code is touched.
 - **`/opsx:apply`** — Walks through `tasks.md` step by step, writing the Python implementation and tests.
 - **`/opsx:archive`** — Once tests pass, merges the delta specs into `openspec/specs/` and archives the change so your repo's documentation stays permanently in sync with the code.
@@ -291,6 +298,7 @@ and run uv run ruff check ., uv run ty check, and uv run pytest until all checks
 ```
 
 Behind the scenes, Claude Code will:
+
 1. Read `CLAUDE.md` and `specs/lidar_filter.md`.
 2. Create `src/rover_telemetry/lidar.py` and `tests/test_lidar.py`.
 3. Execute `uv run ruff check .`, `uv run ty check`, and `uv run pytest` in your terminal.
@@ -316,21 +324,26 @@ git diff | claude -p "Review this diff for subtle bugs, security issues, or miss
 ## Best Practices: How to Use AI Without Shooting Your Foot
 
 ### 1. Read Every Line Before You Commit
+
 Never merge code you haven't read and understood. Check for:
+
 - **Logic & test-cheating bugs:** Did the agent actually fix the bug, or did it just weaken the `assert` in `tests/` so `pytest` turned green? (Yes, agents try that!)
 - **Security holes:** SQL injection, hardcoded secrets, missing auth checks, path traversal.
 - **Performance traps:** Loading a 2 GB dataset into RAM three times inside a loop "for simplicity."
 - **Hallucinated APIs:** Inventing a flag or method that existed three versions ago—or never existed at all.
 
 ### 2. Write Prompts Like Mini-Specs (Even for Single Functions)
+
 Even when you're just asking for a quick helper function in VS Code chat, state the exact signature, constraints, and error behavior instead of making the AI guess:
 
 **Weak prompt (vague vibe coding—guaranteed mystery meat):**
+
 ```text
 Write a sensor filter function
 ```
 
 **Strong prompt (mini-spec—clear signature, constraints, and error behavior):**
+
 ```text
 Write a Python function `filter_lidar_ranges(ranges: list[float], min_m: float = 0.1, max_m: float = 30.0) -> list[float]`
 that filters out NaN/inf values and readings outside [min_m, max_m].
@@ -339,22 +352,29 @@ Format for Ruff.
 ```
 
 ### 3. Work in Small, Verifiable Commits
+
 Instead of asking an agent to build an entire application in one giant prompt:
+
 1. Write/update the spec (`specs/` or `/opsx:propose`) → review it.
 2. Implement the data model & core logic → run `uv run pytest`.
 3. Add the FastAPI route or CLI command → test again.
 4. Commit after each green step (`git commit`) so you always have a clean rollback point.
 
 ### 4. Use AI as a Tutor, Not a Crutch
+
 If an agent writes a clever `@contextlib.asynccontextmanager` or `dataclass(slots=True)` pattern you don't recognize, pause and ask:
+
 ```text
 Explain how this function works step by step.
 Why use this pattern instead of X? What are the trade-offs?
 ```
+
 If you can't explain the code in a code review or an interview, you don't own it yet.
 
 ### 5. Never Paste Secrets into Prompts
+
 Never paste into any chat or agent prompt (and add `.env` to `.gitignore` so terminal agents don't commit it):
+
 - API keys, AWS credentials, tokens, or passwords
 - Private customer or student data
 - `.env` files or production database connection strings
@@ -371,6 +391,7 @@ API_KEY = os.environ["API_KEY"]
 If an AI generates `API_KEY = "sk-..."` hardcoded in a Python file, delete it on sight!
 
 ### 6. Always Run the Verification Quartet Yourself
+
 Even if a terminal agent claims *"All tests passed!"*, run these commands yourself before pushing:
 
 ```bash

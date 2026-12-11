@@ -1,0 +1,66 @@
+name: Version check
+
+on:
+  schedule:
+    # First day of every month at 09:00 UTC
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Compare VERSIONS.md with upstream
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Check documented versions
+        id: check
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          python scripts/check_versions.py | tee version-report.txt
+
+      - name: Open or update tracking issue
+        if: steps.check.outcome == 'failure'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('version-report.txt', 'utf8');
+            const title = '📦 Toolchain version drift detected';
+            const { owner, repo } = context.repo;
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', per_page: 100,
+            });
+            const existing = issues.find((issue) => issue.title === title);
+            const body = [
+              'The monthly version check found differences between `VERSIONS.md` and upstream releases.',
+              '',
+              '```',
+              report.trim(),
+              '```',
+              '',
+              'Update `VERSIONS.md` (and any chapter that quotes a version), then close this issue.',
+            ].join('\n');
+
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: existing.number, body,
+              });
+            } else {
+              await github.rest.issues.create({ owner, repo, title, body });
+            }
+
+      - name: Fail the run so the drift is visible
+        if: steps.check.outcome == 'failure'
+        run: exit 1

@@ -25,10 +25,15 @@ ENV/
 htmlcov/
 *.cover
 
-# Type checking
+# Tool caches
 .mypy_cache/
 .pytype/
 .pyre/
+.ruff_cache/
+.ty_cache/
+
+# Local agent settings (shared config can be committed instead)
+.claude/settings.local.json
 
 # Distribution / packaging
 dist/
@@ -39,5 +44,5 @@ build/
 .env
 .env.local
 
-# workspace 
+# Editor workspace files (e.g. VS Code .code-workspace)
 *workspace*

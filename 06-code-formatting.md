@@ -9,6 +9,7 @@ If **linting** asks *"Is this code buggy?"*, **formatting** asks *"Is this code 
 Formatting controls indentation, spaces around operators, single vs. double quotes, and where long lines wrap. Look at the exact same function written two ways:
 
 **Unformatted (the "2 a.m. before the deadline" style):**
+
 ```python
 def calculate_total(items,tax_rate=0.1,discount=0):
     subtotal=sum([item['price']for item in items])
@@ -18,6 +19,7 @@ def calculate_total(items,tax_rate=0.1,discount=0):
 ```
 
 **Formatted (after 5 milliseconds of `ruff format`):**
+
 ```python
 def calculate_total(items, tax_rate=0.1, discount=0):
     subtotal = sum([item["price"] for item in items])
@@ -89,6 +91,7 @@ uv run ruff format --diff .
 
 > [!TIP]
 > **Remember the difference:**
+>
 > - Locally while coding: `uv run ruff format .` (rewrites your files)
 > - In GitHub Actions CI: `uv run ruff format --check .` (fails the build if someone forgot to format)
 
@@ -104,7 +107,7 @@ requires-python = ">=3.13"
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py313"
 
 [tool.ruff.format]
 quote-style = "double"
@@ -200,13 +203,16 @@ Unused `sys`, `os`, and `json` imports are gone, spacing around `=` and `*` is c
 ## Cool Tricks Ruff's Formatter Does Automatically
 
 ### 1. Wrapping Long Function Signatures
+
 **Before:**
+
 ```python
 def configure_pid_controller(kp, ki, kd, max_integral, min_output, max_output, sample_rate_hz=100.0):
     pass
 ```
 
 **After:**
+
 ```python
 def configure_pid_controller(
     kp,
@@ -221,11 +227,14 @@ def configure_pid_controller(
 ```
 
 ### 2. The "Magic Trailing Comma"
+
 Ever wonder why Python developers put a comma after the *last* item in a list or dict?
 If you put a **trailing comma** after the last element (`"port": 5432,`) and run `ruff format`, Ruff knows you *want* that dictionary expanded onto multiple lines, even if it's short enough to fit on one line! Remove the trailing comma, and Ruff collapses short dicts onto a single line.
 
 ### 3. Sorting Imports into Three Clean Blocks (via rule `I`)
+
 When you enable `"I"` in `[tool.ruff.lint]`, `ruff check --fix` automatically groups your imports into:
+
 1. **Standard library** (`import json`, `import math`, `import os`)
 2. **Third-party packages** (`import fastapi`, `import numpy as np`)
 3. **Your own project modules** (`from myapp.sensors import Lidar`)
@@ -249,6 +258,7 @@ When you enable `"I"` in `[tool.ruff.lint]`, `ruff check --fix` automatically gr
 Just like in Chapter 5, combine **VS Code Format-on-Save** (for instant feedback while you type) with **pre-commit** (so nobody on your team can commit unformatted code):
 
 **.vscode/settings.json:**
+
 ```json
 {
     "[python]": {
@@ -263,10 +273,11 @@ Just like in Chapter 5, combine **VS Code Format-on-Save** (for instant feedback
 ```
 
 **.pre-commit-config.yaml:**
+
 ```yaml
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.4
+    rev: v0.17.7
     hooks:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]

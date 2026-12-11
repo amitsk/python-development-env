@@ -59,6 +59,7 @@ This chapter focuses on the base of the pyramid: **fast, isolated unit tests**.
 Python's standard library comes with `unittest` (which forces you to write Java-style classes like `class TestCalc(unittest.TestCase):` and `self.assertEqual(a, b)`). You'll see `unittest` in older codebases, alongside `doctest` (tests inside docstrings).
 
 For almost everything you build today, **[pytest](https://github.com/pytest-dev/pytest)** is the undisputed champion:
+
 - Tests are plain functions named `test_*`
 - Assertions use Python's regular `assert` keyword (`assert x == y`)
 - When a test fails, `pytest` inspects the expression and prints the exact values of every variable involved!
@@ -70,7 +71,7 @@ uv add --dev "pytest>=9.2.0" pytest-cov
 uv run pytest --version
 ```
 
-*(See the [uv guide on pytest](https://docs.astral.sh/uv/guides/First steps/) and the [pytest GitHub repo](https://github.com/pytest-dev/pytest).)*
+*(See the [uv guide to working on projects](https://docs.astral.sh/uv/guides/projects/) and the [pytest GitHub repo](https://github.com/pytest-dev/pytest).)*
 
 ---
 
@@ -246,6 +247,7 @@ def test_user_full_name():
 ## `pytest` Superpowers You'll Use Every Day
 
 ### 1. Fixtures (`@pytest.fixture`) — Reusable Test Setup
+
 Tired of copy-pasting the same 6 lines of setup code at the top of 15 tests? Turn it into a **fixture**. When a test function includes the fixture's name as a parameter, `pytest` automatically calls the fixture and passes you a fresh copy!
 
 ```python
@@ -281,6 +283,7 @@ def database():
 ```
 
 ### 2. Parametrization (`@pytest.mark.parametrize`) — 10 Tests for the Price of 1
+
 Instead of writing five copy-pasted functions to test five different inputs (like normal values, zero, negatives, and boundary thresholds), use `@pytest.mark.parametrize`:
 
 ```python
@@ -302,6 +305,7 @@ def test_add_various_inputs(a, b, expected):
 *(Bonus tip for robotics, physics & ML: Never compare floating-point math with raw `==` like `assert 0.1 + 0.2 == 0.3`—binary floating point will give `0.30000000000000004`! Use `assert result == pytest.approx(0.3)` instead.)*
 
 ### 3. Testing Exceptions (`pytest.raises`)
+
 Good code fails loudly when given bad data. Verify that your error checks actually fire:
 
 ```python
@@ -318,6 +322,7 @@ def test_invalid_age_raises_error():
 ```
 
 ### 4. Markers (`@pytest.mark`) — Filtering Slow or OS-Specific Tests
+
 Got a test that runs a heavy MuJoCo physics simulation and takes 8 seconds? Mark it as `slow` so you can skip it during rapid local edits and run it in CI:
 
 ```python
@@ -349,6 +354,7 @@ uv run pytest -m integration   # run integration tests
 ```
 
 ### 5. Testing `async` Functions (`pytest-asyncio`)
+
 Testing `async def` functions (like FastAPI endpoints or async HTTP clients)? Install `pytest-asyncio`:
 
 ```bash

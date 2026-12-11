@@ -55,6 +55,7 @@ uv run fastapi dev main.py
 ```
 
 Open your browser to see three automatic endpoints:
+
 - **`http://127.0.0.1:8000`** — JSON response (`{"message": "Hello, world!"}`)
 - **`http://127.0.0.1:8000/docs`** — Interactive **Swagger UI** where you can click *"Try it out"* to send live requests
 - **`http://127.0.0.1:8000/redoc`** — Clean **ReDoc** reference documentation
@@ -206,6 +207,7 @@ def delete_hero(hero_id: int, session: Session = Depends(get_session)) -> None:
 ```
 
 **Why this pattern works so well:**
+
 - **`exclude_unset=True`** on `PATCH` ensures only fields actually sent by the client are updated.
 - **`response_model=HeroRead`** guarantees internal database fields are filtered before serialization.
 - **`Depends(get_session)`** opens a transaction per request and closes it automatically—and makes swapping in an in-memory SQLite database during unit tests trivial!
@@ -305,6 +307,7 @@ uv run gunicorn main:app --workers 4 --worker-class uvicorn.workers.UvicornWorke
 ```
 
 ### Other Great Python Web Frameworks
+
 - **[Litestar](https://litestar.dev/):** A high-performance, async-first ASGI framework with built-in dependency injection and first-class DTO support—the closest modern alternative to FastAPI.
 - **[Flask](https://flask.palletsprojects.com/):** The classic minimalist microframework. Great for small server-rendered web apps or legacy services, though it lacks built-in type validation and OpenAPI generation.
 - **[Django](https://www.djangoproject.com/) & [Django REST Framework](https://www.django-rest-framework.org/) / [Django Ninja](https://django-ninja.dev/):** The "batteries-included" giant with its own ORM, admin panel, auth system, and migrations.

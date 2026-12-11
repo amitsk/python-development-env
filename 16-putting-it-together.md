@@ -23,7 +23,7 @@ flowchart LR
     end
 
     subgraph Cloud["☁️ 2. GitHub (Outer Loop)"]
-        Push["git commit & push\nOpen Pull Request"] --> CI["GitHub Actions (.github/workflows/ci.yml)\nRuns the exact same 4 checks on a clean VM"]
+        Push["git commit & push\nOpen Pull Request"] --> CI["GitHub Actions (.github/workflows/ci.yml)\nRuns the same checks + uv audit on a clean VM"]
         CI --> Merge["✅ Green Checkmark -> Merge!"]
     end
 
@@ -110,7 +110,7 @@ build-backend = "hatchling.build"
 # --- 1. Ruff (Linter & Formatter: Chapters 5 & 6) ---
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py313"
 
 [tool.ruff.lint]
 # E/W = pycodestyle, F = Pyflakes, I = isort imports, B = bugbear, UP = pyupgrade
@@ -118,7 +118,7 @@ select = ["E", "W", "F", "I", "B", "UP"]
 
 # --- 2. ty (Static Type Checker: Chapter 8) ---
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.13"
 
 [tool.ty.src]
 include = ["src", "tests"]
@@ -200,7 +200,7 @@ uv run pytest --cov=src --cov-report=term-missing
 
 ### Step 4: Automate with GitHub Actions CI (`.github/workflows/ci.yml`)
 
-Create `.github/workflows/ci.yml`. Notice that this file simply runs the **exact same four `uv run` commands** on a clean Ubuntu server every time you push or open a Pull Request—no third-party accounts or tokens required:
+Create `.github/workflows/ci.yml`. Notice that this file simply runs the **exact same four `uv run` commands** on a clean Ubuntu server every time you push or open a Pull Request—plus a dependency audit—with no third-party accounts or tokens required:
 
 ```yaml
 name: CI
@@ -211,21 +211,30 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
-    name: Lint, Typecheck & Test
+    name: Lint, Typecheck, Audit & Test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.14
-      - run: uv sync
+          python-version: "3.14"
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
-      - run: uv run ty check
+      - run: uv run ty check --output-format github
+      - run: uv audit
       - run: uv run pytest --cov=src --cov-report=term-missing
 ```
 
@@ -268,7 +277,7 @@ Instead of typing four commands, a `Makefile` gives you `make all`.
 *(Note for Windows users: `make` is built into macOS/Linux/WSL, or can be installed on Windows via `winget install GnuWin32.Make`. Also remember that `Makefile` indented lines **must use a literal Tab character**, not spaces!)*
 
 ```makefile
-.PHONY: install check test all
+.PHONY: install check audit test all
 
 install:
 	uv sync
@@ -277,6 +286,9 @@ check:
 	uv run ruff format --check .
 	uv run ruff check .
 	uv run ty check
+
+audit:
+	uv audit
 
 test:
 	uv run pytest --cov=src --cov-report=term-missing
@@ -338,10 +350,10 @@ Bootstrap a clean Python package named `myapp` in the current directory using `u
 
 1. Run `uv init --package --python 3.14 .` and `uv add --dev pytest pytest-cov ruff ty`.
 2. Configure `pyproject.toml` (`requires-python = ">=3.13"`) with:
-   - `[tool.ruff]`: `line-length = 88`, `target-version = "py314"`, `lint.select = ["E", "W", "F", "I", "B", "UP"]`
-   - `[tool.ty.environment]`: `python-version = "3.14"`, `[tool.ty.src]`: `include = ["src", "tests"]`
+   - `[tool.ruff]`: `line-length = 88`, `target-version = "py313"`, `lint.select = ["E", "W", "F", "I", "B", "UP"]`
+   - `[tool.ty.environment]`: `python-version = "3.13"`, `[tool.ty.src]`: `include = ["src", "tests"]`
    - `[tool.pytest.ini_options]`: `testpaths = ["tests"]`, `addopts = ["-v", "--tb=short"]`
-3. Create `.github/workflows/ci.yml` (`actions/checkout@v7`, `astral-sh/setup-uv@v10.3.3` with `enable-cache: true`) running `ruff format --check .`, `ruff check .`, `ty check`, and `pytest --cov=src`.
+3. Create `.github/workflows/ci.yml` (`actions/checkout@v7`, `astral-sh/setup-uv@v10.4.2` with `enable-cache: true`, `python-version: "3.14"`, and `require-checksums: true`) running `uv sync --locked`, `ruff format --check .`, `ruff check .`, `ty check --output-format github`, `uv audit`, and `pytest --cov=src`.
 4. Create `CLAUDE.md` documenting the `uv run` commands and type-hint conventions.
 5. Create a sample `src/myapp/calculator.py` and `tests/test_calculator.py`, then run all four `uv run` checks to verify everything passes.
 ```
@@ -371,13 +383,19 @@ uv add httpx                      # Add a runtime package
 uv add --dev pytest-mock          # Add a dev-only package
 uv sync                           # Sync .venv to match uv.lock
 
+# Dependency hygiene (weekly, or before a release/demo)
+uv audit                          # Scan uv.lock against known CVEs
+uv lock --upgrade && uv run pytest  # Upgrade within your version ranges, then re-test
+
 # "Wait, it works on my laptop—why did CI fail?"
 rm -rf .venv && uv sync           # Rebuild a clean .venv from uv.lock and re-test
 git status                        # Check if you forgot to `git add` a new file!
 ```
 
 ### Final Checklist Before Every Pull Request
+
 - [ ] **All 4 checks green?** (`ruff format`, `ruff check`, `ty check`, and `pytest` pass)
+- [ ] **Dependencies audited?** (`uv audit` reports no known vulnerabilities)
 - [ ] **Tests added for new behavior?** (Including at least one edge/error case)
 - [ ] **No secrets in `git diff`?** (API keys loaded via `os.environ`, never hardcoded)
 - [ ] **`uv.lock` committed?** (If you added or updated any dependencies)

@@ -23,7 +23,7 @@ flowchart LR
     Code["✍️ You Save sample.py"] --> Ruff["⚡ Ruff Linter (<10ms)"]
     Ruff --> Bug["🐛 Bug Catch\nUndefined vars, mutable defaults"]
     Ruff --> Clean["🧹 Auto-Cleanup (--fix)\nUnused imports, import sorting"]
-    Ruff --> Idiom["✨ Modern Python (pyupgrade)\nUpgrades legacy syntax to 3.14+"]
+    Ruff --> Idiom["✨ Modern Python (pyupgrade)\nUpgrades legacy syntax to 3.13+"]
 ```
 
 ---
@@ -98,7 +98,7 @@ requires-python = ">=3.13"
 
 [tool.ruff]
 line-length = 88
-target-version = "py314"
+target-version = "py313"
 
 exclude = [
     ".git",
@@ -116,7 +116,7 @@ select = [
     "I",   # isort (automatic alphabetical & grouped import sorting)
     "B",   # flake8-bugbear ("this is almost certainly a bug" patterns)
     "C4",  # flake8-comprehensions (cleaner list/dict/set comprehensions)
-    "UP",  # pyupgrade (automatically modernizes old Python syntax to py314)
+    "UP",  # pyupgrade (automatically modernizes old Python syntax to py313)
 ]
 
 # Let the formatter (ruff format) handle line lengths instead of nagging on E501
@@ -140,7 +140,7 @@ When Ruff flags an issue, it prints a code like `F401` or `B006`. Here is what t
 | **`I`** | isort | Unsorted or ungrouped `import` blocks |
 | **`B`** | flake8-bugbear | Mutable default arguments (`def fn(x=[]):`), loop variable traps |
 | **`C4`** | comprehensions | Unnecessary `list([x for x in y])` wrappers |
-| **`UP`** | pyupgrade | Outdated syntax that has a cleaner Python 3.14+ equivalent |
+| **`UP`** | pyupgrade | Outdated syntax that has a cleaner Python 3.13+ equivalent |
 | **`N`** | pep8-naming | `camelCase` functions or `snake_case` classes |
 | **`A`** | flake8-builtins | Variables named `list`, `id`, `type`, or `input` that shadow built-ins |
 | **`S`** | flake8-bandit | Security smells (`eval()`, hardcoded passwords, unsafe `subprocess`) |
@@ -294,7 +294,7 @@ Create `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.4
+    rev: v0.17.7
     hooks:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]

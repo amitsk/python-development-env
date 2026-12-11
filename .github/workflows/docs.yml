@@ -1,0 +1,55 @@
+name: Docs CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: Check links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lychee link checker
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          args: --config .lychee.toml --no-progress './**/*.md'
+          fail: true
+
+  markdown:
+    name: Lint Markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: markdownlint-cli2
+        uses: DavidAnson/markdownlint-cli2-action@v25.1.0
+        with:
+          globs: '**/*.md'
+
+  spelling:
+    name: Check spelling
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: typos
+        uses: crate-ci/typos@v1.53.0
+        with:
+          config: ./_typos.toml
+
+  tooling:
+    name: Validate maintenance scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m py_compile scripts/check_versions.py

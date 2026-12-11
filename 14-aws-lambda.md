@@ -8,7 +8,7 @@ AWS Lambda is a **serverless, event-driven compute service** that runs your Pyth
 
 - **Event-driven:** Invoked by API Gateway HTTP requests, SQS queue batches, S3 file uploads, EventBridge cron schedules, or IoT telemetry streams.
 - **Automatic scaling & pay-per-invocation:** Scales from zero to thousands of concurrent executions automatically; you pay per millisecond of compute time (with 1M free requests/month).
-- **Python Runtimes:** Use **`python3.14`** (GA and console default) for production functions (`python3.15` is available for testing/preview).
+- **Python Runtimes:** Use **`python3.15`** (GA for Lambda Event Functions since November 20, 2026) for new production functions. Python 3.14 remains fully supported. The same 3.15 runtime is also available for Lambda **Web Functions** in public preview.
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ flowchart LR
         T4["⏰ EventBridge\n(Cron Schedule)"]
     end
 
-    subgraph Lambda["🐍 AWS Lambda (Python 3.14)"]
+    subgraph Lambda["🐍 AWS Lambda (Python 3.15)"]
         H["def handler(event, context):\n+ AWS Lambda Powertools\n(Logs, Traces, Metrics, Validation)"]
     end
 
@@ -171,11 +171,11 @@ aws --version && sam --version
 ```yaml
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: User & Order service on Python 3.14
+Description: User & Order service on Python 3.15
 
 Globals:
   Function:
-    Runtime: python3.14
+    Runtime: python3.15
     Architectures: [arm64]
     Timeout: 30
     MemorySize: 256
@@ -249,9 +249,31 @@ Keep `pytest`, `moto`, `ruff`, and `types-boto3` inside `[dependency-groups] dev
 ```bash
 uv export --frozen --no-dev --no-editable -o requirements.txt
 uv pip install --no-installer-metadata --no-compile-bytecode \
-  --python-platform aarch64-manylinux2014 --python 3.14 \
+  --python-platform aarch64-manylinux2014 --python 3.15 \
   --target packages -r requirements.txt
 ```
+
+---
+
+## Bonus: Lambda Web Functions (Python, Public Preview)
+
+Lambda **Web Functions** run a long-lived HTTP app behind a managed HTTPS endpoint—no API Gateway to wire up, no `Mangum` adapter, and no handler boilerplate. Python 3.15 became the first non-Node.js runtime for Web Functions on November 20, 2026 (public preview), and FastAPI works as-is:
+
+```python
+# app.py
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/hello")
+def hello() -> dict[str, str]:
+    return {"message": "Hello from Lambda Web Functions"}
+```
+
+Deploy the app directory with the `python3.15` runtime from the Lambda console or the Lambda Web Functions tooling. This is a great fit for class demos, internal dashboards, and small APIs. For production traffic, stay on **API Gateway + Event Functions** until Web Functions leaves public preview.
+
+*(See [Building Lambda Web Functions with Python](https://docs.aws.amazon.com/lambda/latest/dg/web-functions-python.html) for the current deployment options.)*
 
 ---
 
@@ -346,18 +368,24 @@ permissions:
   id-token: write
   contents: read
 
+concurrency:
+  group: lambda-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
-      - run: uv python install 3.14
-      - run: uv sync
+          python-version: "3.15"
+          require-checksums: true
+      - run: uv sync --locked
       - run: uv run ruff check . && uv run ruff format --check .
-      - run: uv run ty check
+      - run: uv run ty check --output-format github
+      - run: uv audit
       - run: uv run pytest --cov=src
 
   deploy:
@@ -368,7 +396,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - uses: aws-actions/setup-sam@v3
         with:
           use-installer: true

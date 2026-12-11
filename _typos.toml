@@ -1,0 +1,38 @@
+# Spelling checker configuration (crate-ci/typos).
+# Run locally with: typos
+
+[files]
+extend-exclude = [
+  ".git/",
+  "node_modules/",
+  "assets/",
+]
+
+[default.extend-words]
+# Tool and product names that are correctly spelled this way
+uv = "uv"
+ty = "ty"
+Pyrefly = "Pyrefly"
+pyrefly = "pyrefly"
+Loguru = "Loguru"
+loguru = "loguru"
+picologging = "picologging"
+certifi = "certifi"
+Picologging = "Picologging"
+mypy = "mypy"
+pydantic = "pydantic"
+SQLModel = "SQLModel"
+SQLAlchemy = "SQLAlchemy"
+Alembic = "Alembic"
+FastAPI = "FastAPI"
+Starlette = "Starlette"
+Powertools = "Powertools"
+moto = "moto"
+Mangum = "Mangum"
+mangum = "mangum"
+structlog = "structlog"
+frozendict = "frozendict"
+pyupgrade = "pyupgrade"
+pyproject = "pyproject"
+uvx = "uvx"
+reqeusts = "reqeusts"  # intentional typo example in the typosquatting warning

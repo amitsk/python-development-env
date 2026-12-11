@@ -104,7 +104,7 @@ with engine.begin() as conn:  # Auto-commits at block end
     print(rows)
 ```
 
-### SQLAlchemy 2.0 ORM (`DeclarativeBase`, `Session`, Relationships)
+### SQLAlchemy 2.1 ORM (`DeclarativeBase`, `Session`, Relationships)
 
 The ORM maps Python classes to tables using `Mapped[T]` annotations so `ty` and `mypy` can type-check your database attributes:
 
@@ -242,13 +242,16 @@ uv run alembic init alembic
 
 1. **Set the database URL** in `alembic.ini` (e.g., `sqlalchemy.url = sqlite:///heroes.db` or `postgresql+psycopg://user:pass@localhost/db`).
 2. **Point `alembic/env.py` at your metadata:**
+
    ```python
    from sqlmodel import SQLModel
    import myapp.models  # Ensure models are imported so tables register!
 
    target_metadata = SQLModel.metadata  # Or Base.metadata for SQLAlchemy ORM
    ```
+
 3. **Generate and apply migrations:**
+
    ```bash
    # Auto-generate a migration script by diffing models vs. database
    uv run alembic revision --autogenerate -m "add hero age column"
